@@ -11,7 +11,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     page = browser.new_page()
     page.set_content(Path('index.html').read_text())
     page.evaluate('pause()')
-    for i,seconds in [(0,0),(0,.41),(1,.24),(2,.67),(3,.41),(0,6)]:
+    for i,seconds in [(0,0),(0,.41),(1,.24),(2,.67),(3,.41),(4,.56),(0,6)]:
         page.evaluate("(i)=>choose(i)",i)
         page.evaluate('(s)=>{t=s;draw()}', seconds)
         with page.expect_download() as download:

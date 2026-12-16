@@ -73,7 +73,8 @@ inline Image render(int w,int h,float seconds,Params p={},Look look={},Image bg=
     if(w<1||h<1||w>16384||h>16384||!valid(seconds,6)||!valid(p.x,1200)||
        !valid(p.u,1200)||!valid(p.y,675)||!valid(p.v,675)||!valid(p.count,650)||
        !valid(p.sweep+1,2)||!valid(p.bend+420,840)||!valid(p.ribbon,2)||
-       !valid(p.spread,5)||!valid(p.gravity+1600,3200)||!valid(p.weave,260)||!valid(p.speed,1800)||
+       !valid(p.spread,5)||!valid(p.gravity+1600,3200)||!valid(p.swirl+1200,2400)||!valid(p.core-60,240)||!valid(p.trail-.25f,2.75f)||
+       !valid(p.weave,260)||!valid(p.speed,1800)||
        !valid(p.power,2)||!valid(p.jitter,3)||!valid(p.burst,2)||!valid(look.hue,360)||
        !valid(look.glow,2)||!valid(look.shock,2)||(!bg.empty()&&bg.size()!=size_t(w*h)))
         throw std::invalid_argument("invalid beam frame");

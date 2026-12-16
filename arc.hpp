@@ -18,6 +18,7 @@ struct Params {
     float burst=1;
     // Negative sweep retains the original continuous beam.
     float sweep=-1,bend=0,ribbon=1,spread=1,gravity=300,speed=600,weave=0;
+    float swirl=0,core=120,trail=1;
 };
 struct Random {
     unsigned state;
@@ -47,6 +48,23 @@ inline Point path(Params p,float t,float offset=0){
     float length=root(d.x*d.x+d.y*d.y);
     Point normal=length>0?Point{-d.y/length,d.x/length}:Point{0,1};
     return Point{p.x,p.y}+d*t+normal*(4*t*(1-t)*(p.bend+offset));
+}
+// Closed-form radial twist, evaluated independently at each trail sample.
+// The radius here is the unwarped radius at this instant, not a flow integral.
+inline Point twist(Point d,float age,float speed,float core){
+    if(speed==0 || age==0)return d;
+    float theta=2*speed*core*age/(core*core+d.x*d.x+d.y*d.y);
+    // Cayley step for theta/1024, then ten complex squarings.
+    float z=theta/2048;
+    float q=z*(1+z*z/3); // cubic approximation to tan(z)
+    float c=(1-q*q)/(1+q*q), s=2*q/(1+q*q);
+    for(int i=0;i<10;i++){
+        float next=c*c-s*s;
+        s=2*c*s;
+        c=next;
+    }
+    float norm=1/root(c*c+s*s);
+    return {(c*d.x-s*d.y)*norm,(s*d.x+c*d.y)*norm};
 }
 // A moving emitter and tapered strands share a quadratic guide.
 // Birth time, launch velocity and drag are independent of frame rate.
@@ -97,18 +115,22 @@ void motion(float seconds,Params p,Emit emit){
         Point v=axis*(speed*(1-p.spread*.28f*r()))+side*(speed*lateral);
         float drag=.3f+r()*1.25f;
         auto at=[&](float s){
-            return origin+v*(s/(1+drag*s))+Point{0,p.gravity*s*s*.5f};
+            Point pos=origin+v*(s/(1+drag*s))+Point{0,p.gravity*s*s*.5f};
+            if(p.swirl==0)return pos;
+            return Point{p.u,p.v}+twist({pos.x-p.u,pos.y-p.v},s,p.swirl,p.core);
         };
-        float tail=.006f+.064f*r()*r();
+        float tail=(.006f+.064f*r()*r())*p.trail;
         float size=.35f+r()*r()*3.2f;
         float energy=1-a/life;
         float layer=r()<.16f?0.f:2.f;
         Point last=at(a);
-        for(int j=1;j<=3;j++){
-            float delay=tail*j/3;
+        int segments=(p.swirl!=0||p.trail>1)?8:3;
+        for(int j=1;j<=segments;j++){
+            float delay=tail*j/segments;
+            float k=segments==3?float(j):3.f*j/segments;
             Point next=at(a>delay?a-delay:0);
-            emit(Stroke{last.x,last.y,next.x,next.y,size*p.power*(1.2f-.24f*j),
-                        energy*(1.3f-.3f*j),layer});
+            emit(Stroke{last.x,last.y,next.x,next.y,size*p.power*(1.2f-.24f*k),
+                        energy*(clamp01(1.3f-.3f*k)),layer});
             last=next;
         }
     }
