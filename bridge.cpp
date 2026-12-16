@@ -8,3 +8,14 @@ extern "C" int frame(float t,float x,float y,float u,float v,float power,float j
     });
     return n;
 }
+
+#include "hdr.hpp"
+static arc::hdr::Surface surface;
+extern "C" void resetLight(){surface.clear();}
+extern "C" void accumulate(int n,float hue,float shift,float gain,float glow){
+    for(int i=0;i<n && i<6480;i++)surface.add(buffer[i],{hue,shift,gain,glow});
+}
+extern "C" unsigned char* resolve(float exposure){
+    surface.resolve(exposure);
+    return surface.pixels;
+}

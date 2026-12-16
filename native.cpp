@@ -1,5 +1,6 @@
 #include "render.hpp"
 #include <iostream>
+#include <string>
 #ifdef ARC_PRESET
 #include "arc_preset.hpp"
 #endif
@@ -22,6 +23,25 @@ int main(int argc,char** argv){
     float seconds=.36f;
 #endif
     if(argc>1)seconds=std::stof(argv[1]);
+    if(!(seconds>=0 && seconds<=6))return 2;
+#if ARC_HDR_PRESET
+    static arc::hdr::Surface surface;
+    auto add=[&](arc::Params model,arc::hdr::Style style){
+        arc::sample(seconds,model,[&](arc::Stroke s){surface.add(s,style);});
+    };
+    add(p,arc_preset::firstStyle);
+    if(arc_preset::dual)add(arc_preset::second,arc_preset::secondStyle);
+    surface.resolve(arc_preset::exposure);
+    if(argc>2 && std::string(argv[2])=="--rgba"){
+        std::cout.write(reinterpret_cast<const char*>(surface.pixels),sizeof(surface.pixels));
+        return 0;
+    }
+    std::cout<<"P6\n"<<w<<" "<<h<<"\n255\n";
+    for(int i=0;i<4*w*h;i+=4){
+        for(int j=0;j<3;j++)std::cout.put(char((surface.pixels[i+j]*surface.pixels[i+3]+127)/255));
+    }
+    return 0;
+#endif
     arc::Image bg(w*h);
     for(int y=0;y<h;y++)for(int x=0;x<w;x++){
         float grid=(x%50==0 || y%50==0)?.012f:0;

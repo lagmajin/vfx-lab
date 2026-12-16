@@ -10,7 +10,7 @@ inline float root(float x){
     return std::sqrt(x);
 #endif
 }
-struct Stroke { float x,y,u,v,width,alpha,layer; };
+struct Stroke { float x,y,u,v,width,alpha,layer,age; };
 struct Params {
     float x=200,y=420,u=960,v=246;
     float power=1, jitter=1, count=220;
@@ -124,7 +124,7 @@ void motion(float seconds,Params p,Emit emit){
                 Point next=path(p,t,delta);
                 float w=(.2f+width*envelope)*p.power*p.ribbon;
                 float alpha=fade*(j?.16f+.55f*envelope:1);
-                emit(Stroke{last.x,last.y,next.x,next.y,w,alpha,j?1.f:0.f});
+                emit(Stroke{last.x,last.y,next.x,next.y,w,alpha,j?1.f:0.f,0});
                 last=next;
             }
         }
@@ -187,7 +187,7 @@ void motion(float seconds,Params p,Emit emit){
             float k=segments==3?float(j):3.f*j/segments;
             Point next=at(a>delay?a-delay:0);
             emit(Stroke{last.x,last.y,next.x,next.y,size*p.power*(1.2f-.24f*k),
-                        energy*(clamp01(1.3f-.3f*k)),layer});
+                        energy*(clamp01(1.3f-.3f*k)),layer,a/life});
             last=next;
         }
     }
@@ -198,8 +198,8 @@ void sample(float seconds, Params p, Emit emit){
     if(p.sweep>=0){motion(seconds,p,emit);return;}
     float t=seconds*24;
     Random rand{(p.seed*2654435761u + unsigned(t)*2246822519u)|1u};
-    auto line=[&](float x,float y,float u,float v,float w,float a,float layer){
-        emit(Stroke{x,y,u,v,w,a,layer});
+    auto line=[&](float x,float y,float u,float v,float w,float a,float layer,float age=0){
+        emit(Stroke{x,y,u,v,w,a,layer,age});
     };
     // One shared pulse clock for emission, shell and screen distortion.
     float agePulse=seconds-unsigned(seconds);
@@ -246,7 +246,7 @@ void sample(float seconds, Params p, Emit emit){
         float fade=1-agePulse/.85f;
         line(p.u+x*a,p.v+y*a+108*agePulse*agePulse,
              p.u+x*b,p.v+y*b+108*tail*tail,
-             (.8f+2*r()+depth*.55f)*power,fade*fade,3);
+             (.8f+2*r()+depth*.55f)*power,fade*fade,3,agePulse/.85f);
     }
     // Stagger births and derive each trajectory from its own generation.
     for(unsigned i=0;i<p.count;i++){
@@ -262,7 +262,7 @@ void sample(float seconds, Params p, Emit emit){
         float vx=dx*speed,vy=dy*speed;
         float x=(source?p.x:p.u)+age*vx,y=(source?p.y:p.v)+age*(vy+95*age);
         float trail=.013f+.082f*r()*r();
-        line(x,y,x-vx*trail,y-(vy+190*age)*trail,(.5f+2*r())*power,1-age*age,2);
+        line(x,y,x-vx*trail,y-(vy+190*age)*trail,(.5f+2*r())*power,1-age*age,2,age);
     }
 }
 }
