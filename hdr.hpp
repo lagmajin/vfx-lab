@@ -8,6 +8,15 @@ struct RGB {
     RGB operator*(float s)const{return {r*s,g*s,b*s};}
 };
 struct Style {float hue,shift,gain,glow;};
+struct Timing {
+    float start=0,stop=6,attack=0,release=0;
+    float weight(float t)const{
+        if(t<start||t>stop)return 0;
+        auto smooth=[](float x){float a=clamp01(x);return a*a*(3-2*a);};
+        return (attack>0?smooth((t-start)/attack):1)*
+               (release>0?smooth((stop-t)/release):1);
+    }
+};
 inline float maxf(float a,float b){return a>b?a:b;}
 inline float minf(float a,float b){return a<b?a:b;}
 inline RGB pigment(float hue){

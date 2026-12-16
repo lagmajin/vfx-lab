@@ -1,27 +1,138 @@
-<!doctype html><html lang="ja"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Arc Studio</title>
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arc Studio · VFX Lab</title>
 <style>
-*{box-sizing:border-box}body{background:#090b11;color:#e4e9f5;font:14px system-ui;margin:4vw auto;width:94%;max-width:1500px}header,footer,label,section{display:flex;align-items:center;gap:16px}header{flex-wrap:wrap;margin-bottom:26px}b{font-size:20px}em{color:#61eaff;font-style:normal}small,output,time{font:12px monospace;color:#99a8c0;letter-spacing:1px}main{display:grid;grid-template-columns:1fr 268px;background:#11151e;border:1px solid #29303f;border-radius:14px;overflow:hidden}article{min-width:0;align-self:center}canvas{display:block;width:100%;touch-action:none;cursor:crosshair}aside{padding:22px;border-left:1px solid #29303f}footer{padding:15px}button,select{color:inherit;background:#202734;border:1px solid #343d50;padding:9px 12px;border-radius:7px;cursor:pointer}button:hover{border-color:cyan}input{width:100%;margin:6px 0;accent-color:#63deff;min-width:0}label{justify-content:space-between;margin-top:12px}output{color:#81e8ff}section{margin-top:22px;justify-content:space-between}#play{background:#79e5ff;color:#091322;width:46px}header small{margin-left:auto}p{color:#95a2ba;font-size:13px}@media(max-width:850px){main{display:block}aside{border-top:1px solid #29303f}header small{display:none}}
-aside{padding:16px;max-height:700px;overflow:auto}aside input{margin:3px 0}label{margin-top:7px;font-size:12px}body{margin:2vw auto}main{background:#10131c}article{position:relative}#recipe{color:#8de6ff}
-nav{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin:0 0 14px}nav label{margin:0;gap:6px}nav input{width:auto}nav button.selected{background:#174352;color:#96eeff;border-color:#58bdcd}nav button:disabled:not(.selected){opacity:.4}header{margin-bottom:16px}aside{max-height:735px}
-#gasPanel{display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:#111621;padding:12px 16px;margin-bottom:12px;border-radius:10px}#gasPanel label{display:block;flex:1;min-width:105px;margin:0}#gasPanel output{float:right}#gasPanel input{display:block;margin:6px 0 0;accent-color:#ffac61}#gasPanel[hidden]{display:none}
+*{box-sizing:border-box}
+:root{color-scheme:dark;--ink:#eff0f4;--dim:#a1a8b6;--edge:#303440;--panel:#151820;--hot:#ffad71;--ice:#82dcd4}
+body{margin:0 auto;padding:18px 2.5vw 32px;max-width:1820px;background:#0d0f14;color:var(--ink);font:13px system-ui,sans-serif}
+header,nav,section,footer,.row,.tabs,.brand,.rail,.status,.tools{display:flex;align-items:center;gap:10px}
+header{flex-wrap:wrap;padding:0 0 16px;border-bottom:1px solid var(--edge)}
+.brand{margin-right:auto;font-size:19px;font-weight:650;letter-spacing:-.5px}
+.brand svg{width:33px;height:33px}
+small,time,output,.status{color:var(--dim);font:12px ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.brand small{font-size:10px;letter-spacing:1.6px;margin:3px 0 0 8px}
+button,select,input{font:inherit;color:inherit;cursor:pointer;accent-color:var(--ice)}
+button,select{background:#212631;border:1px solid #343a48;border-radius:6px;padding:8px 12px}
+button:hover:not(:disabled),select:hover{border-color:#758296}
+button:disabled{opacity:.42;cursor:default}
+button.primary,#play{background:var(--ice);border-color:transparent;color:#0d2828;font-weight:650}
+button.selected{background:#293736;color:#94efe4;border-color:#40716c;opacity:1}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+nav{flex-wrap:wrap;margin:15px 0;gap:16px}
+nav label,.check{display:flex;align-items:center;gap:5px;white-space:nowrap}
+nav input[type=range]{width:105px}
+#ev{min-width:42px}
+#scenePick{min-width:135px;color:#ffcfaa}
+.tools{margin-left:auto}
+main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
+article,aside{border:1px solid var(--edge);border-radius:10px;background:var(--panel);overflow:hidden}
+article{min-width:0}
+canvas{width:100%;display:block;touch-action:none;cursor:crosshair}
+.rail,.row,.status,section{justify-content:space-between}
+.rail{height:41px;padding:0 15px}
+.rail small,.status{font-size:11px;letter-spacing:.4px}
+.rail .row{gap:6px}
+.rail select{padding:3px 8px;font-size:12px}
+.rail .dot{border-radius:50%;height:6px;width:6px;background:var(--ice)}
+footer{padding:13px 15px;gap:8px;flex-wrap:wrap}
+footer button,footer select{padding:6px 10px}
+#play{min-width:40px}
+#stamp{color:var(--ink);margin-right:auto;min-width:54px}
+.timeline{padding:13px 18px 2px;position:relative;border-top:1px solid var(--edge)}
+#seek{margin:0;width:100%;display:block;position:relative}
+.track{height:5px;background:#262933;margin:5px 0;border-radius:4px}
+.track div{height:100%;border-radius:4px}
+#bandA{background:var(--ice)}#bandB{background:#bea5fa}#feed{background:var(--hot)}
+#timings{margin-top:10px}summary{color:var(--ice);cursor:pointer}
+.ticks{display:flex;justify-content:space-between;color:#949ca9;font:11px ui-monospace,monospace}
+.status{padding:10px 15px;border-top:1px solid var(--edge)}
+.status mark{display:inline-block;width:9px;height:4px;vertical-align:middle;background:var(--hot);margin-right:6px}
+aside{position:relative}
+.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;padding:10px;border-bottom:1px solid var(--edge)}
+.tabs button{padding:8px 0}
+#inspect{max-height:calc(100vh - 217px);min-height:335px;overflow-y:auto;scrollbar-color:#485060 transparent;padding:14px}
+#recipe,#gasPreset{width:100%;margin:0 0 3px;background:#202531}
+#gasPanel input{accent-color:var(--hot)}
+#inspect label{display:block;font-size:12px;margin-top:13px;line-height:17px}
+#controls label{justify-content:space-between}
+#inspect output{float:right;color:var(--ice)}
+#gasPanel output{color:var(--hot)}
+#inspect input{width:100%;display:block;margin:6px 0 0}
+h3{font:600 11px system-ui;color:var(--dim);letter-spacing:1.2px;margin:16px 0 8px;padding-top:12px;border-top:1px solid var(--edge)}
+section{margin-top:12px;border-top:1px solid var(--edge);padding:10px 0}
+#inspect section output{float:none}
+[hidden]{display:none!important}
+p{color:var(--dim);font-size:12px;line-height:1.7}
+dialog{background:var(--panel);color:var(--ink);border:1px solid #414960;padding:22px;width:min(94%,455px);border-radius:12px}
+dialog::backdrop{background:#04070ac9}
+dialog h2{font-size:18px;margin:0 0 15px}
+dialog input,dialog select{display:block;max-width:100px;background:#0c1017;border:1px solid var(--edge);padding:8px;margin:8px 0;border-radius:5px}
+progress{width:100%;accent-color:var(--ice)}
+#message{color:#ffbf8e}
+@media(max-width:1050px){main{grid-template-columns:minmax(0,1fr) 250px}.brand small{display:none}.tools{margin:0}nav{gap:10px}#inspect{max-height:600px}}
+@media(max-width:800px){main{display:block}aside{margin-top:10px}.brand{width:100%}header{gap:5px}button,select{padding:7px 8px}#inspect{max-height:none}.rail small{font-size:10px}.status{font-size:10px}.status>span:last-child{display:none}#inspect label{margin-top:18px}.tools{flex-wrap:wrap}dialog .row{flex-wrap:wrap}}
 </style>
-<header><b><em>ϟ</em> Arc Studio</b><select id=recipe aria-label="プリセット"><option>01　月弧</option><option>02　火花</option><option>03　極光</option><option>04　旧ビーム</option><option>05　星渦</option><option>06　光の川</option><option>07　火の粉</option><option disabled>カスタム</option></select> <small>C++  ·  REALTIME FX</small><input hidden type=file accept=".json" id=file><button id=loadPreset>読込</button><button id=cpp>C++ 出力</button><button id=png>透過 PNG</button><button id=save>JSON 保存</button></header>
-<nav><label><input type=checkbox checked id=hdrMode>HDR 合成</label><label><input type=checkbox checked id=dual>2 層</label><button id=layerA>レイヤー A</button><button id=layerB>レイヤー B</button><label>露出<input id=exposure type=range min=.1 max=4 step=.05 value=1></label><output id=ev></output></nav>
-<div id=gasPanel><select id=gasPreset aria-label="煙と炎"><option>なし</option><option>炎と煙</option><option>煙のみ</option><option>横風</option><option disabled>調整中</option></select></div>
-<main><article><canvas id=c width=1200 height=675></canvas><footer><button id=play>Ⅱ</button><button id=reset>↺</button><input id=seek type=range min=0 max=6 step=.001><time id=stamp></time><select id=rate><option>1×</option><option>0.5×</option><option>0.1×</option></select></footer></article>
-<aside><small>01　/　EFFECT</small><div id=controls></div><section><button id=randomize>シード変更</button><output id=seed>42</output></section></aside></main>
-<p>A の両端をドラッグして煙と炎の発生位置を調整　 ·　 Space で再生／停止　 ·　 ← → で 1 フレーム移動（60 fps）</p>
+<header>
+ <div class=brand><svg viewBox="0 0 40 40" fill="none" stroke-linecap="round" stroke-width="3"><path d="M5 30Q16 2 35 8M9 34Q18 12 34 14" stroke="#ffab6e"/><path d="M16 34Q21 21 32 21M23 34L30 28" stroke="#83e0d5"/></svg>Arc Studio <small>VFX LAB</small></div>
+ <input hidden type=file accept=".json" id=file>
+ <button id=loadPreset>読込</button><button id=save>JSON 保存</button>
+ <button id=cpp>C++ 出力</button><button id=png>透過 PNG</button><button class=primary id=sequence>連番出力</button>
+</header>
+<nav>
+ <select id=scenePick aria-label="シーン"><option>焚き火</option><option>蒼い炎</option><option>一瞬の閃光</option><option>煙の柱</option><option>光の川</option><option>電光と飛沫</option><option disabled>カスタム</option></select>
+ <label><input type=checkbox checked id=hdrMode>HDR 合成</label><label><input type=checkbox checked id=dual>2 層</label>
+ <label>露出<input id=exposure type=range min=.1 max=4 step=.05 value=1></label><output id=ev></output>
+ <div class=tools><button id=undo disabled>↶ 戻す</button><button id=redo disabled>↷ やり直す</button></div>
+</nav>
+<main>
+<article>
+ <div class=rail><div class=row><span class=dot></span><small>1200 × 675　/　RGBA</small></div><select id=backdrop aria-label="プレビュー背景"><option>暗い背景</option><option>透明グリッド</option><option>白い背景</option></select></div>
+ <canvas id=c width=1200 height=675></canvas>
+ <div class=timeline><div class=ticks><span>0s</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6s</span></div><div class=track><div id=bandA></div></div><div class=track><div id=feed></div></div><div class=track><div id=bandB></div></div><input id=seek aria-label="時刻" type=range min=0 max=6 step=.001></div>
+ <footer><button id=reset title="先頭へ">↺</button><button id=prev title="1フレーム戻る">◀│</button><button id=play aria-label="再生または一時停止">Ⅱ</button><button id=next title="1フレーム進む">│▶</button><time id=stamp></time><select id=repeatEnd aria-label="繰り返し区間"><option value=6>全体 6 秒</option><option value=2>先頭 2 秒</option><option value=1>先頭 1 秒</option></select><select id=rate aria-label="速度"><option>1×</option><option>0.5×</option><option>0.1×</option></select></footer>
+ <div class=status><span><mark></mark><span id=feedLabel>発生区間</span></span><span>Space　再生 / 停止　 ·　← →　1/60 秒</span></div>
+</article>
+<aside>
+ <div class=tabs><button id=gasTab>炎と煙</button><button id=layerA>粒子 A</button><button id=layerB>粒子 B</button></div>
+ <div id=inspect>
+  <div id=gasPanel><select id=gasPreset aria-label="煙と炎"><option>なし</option><option>炎と煙</option><option>煙のみ</option><option>横風</option><option disabled>調整中</option></select></div>
+  <div id=particles><select id=recipe aria-label="プリセット"><option>01　月弧</option><option>02　火花</option><option>03　極光</option><option>04　旧ビーム</option><option>05　星渦</option><option>06　光の川</option><option>07　火の粉</option><option disabled>カスタム</option></select><details id=timings><summary>表示区間とフェード</summary></details><div id=controls></div><section><button id=randomize>シード変更</button><output id=seed>42</output></section></div>
+ </div>
+</aside>
+</main>
+<p id=message role=status></p>
+<p>炎と煙の発生源は粒子 A の両端です。停止中に丸印をドラッグして位置を調整できます。発光や点滅が強い場合は露出を下げてください。</p>
+<dialog id=exportDialog>
+ <h2>透過素材の書き出し</h2>
+ <label>出力形式<select id=format style="max-width:100%;width:100%">
+ <option value=0>透過 PNG 連番　1200 × 675</option>
+ <option value=320>スプライトシート　320 × 180 / コマ</option>
+ <option value=640>スプライトシート　640 × 360 / コマ</option>
+ <option value=1200>スプライトシート　1200 × 675 / コマ</option>
+ </select></label>
+ <div class=row><label>開始（秒）<input id=inTime type=number required min=0 max=5.99 value=0 step=.01></label><label>終了（秒）<input id=outTime type=number required min=.01 max=6 value=2 step=.01></label>
+ <label>フレームレート<select id=fps><option>30</option><option>24</option><option>60</option><option>12</option></select></label></div>
+ <p>終了時刻を除く各フレームと設定 JSON を ZIP で保存します。背景と操作マーカーは含みません。</p>
+ <progress id=progress value=0 max=1></progress><p id=exportInfo aria-live=polite></p>
+ <div class=row><button id=cancelExport>閉じる</button><button id=startExport class=primary>書き出す</button></div>
+</dialog>
 <script>
 const wasm=new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob('WASM_BYTES'),x=>x.charCodeAt(0)))).exports;
 const g=c.getContext('2d'), layer=document.createElement('canvas');
 layer.width=1200;layer.height=675;
 const h=layer.getContext('2d'),pts=[[206,406],[866,257]],params={};
 let t=.36,running=true,last=performance.now(),drag;
-for(const [key,title,value,max,step] of [['gain','光量',1,3,.05],['hue','色相',196,360,1],['shift','寿命による色相差',0,180,1],['glow','グロー',1,2,.01],['stream','連続放出',0,1,1],['curl','流れの強さ',0,600,5],['cell','流れの幅',160,320,5],['sweep','移動時間 (秒)',.36,1,.01],['bend','曲がり',-218,420,1],['weave','うねり',0,260,1],['ribbon','光跡の太さ',1,2,.01],['swirl','渦の速度',0,1200,10],['core','渦の半径',120,300,1],['trail','尾の長さ',1,3,.05],['speed','初速',460,1800,10],['gravity','重力',450,1600,10],['spread','拡散',3,5,.01],['power','発光強度',1.27,2,.01],['jitter','光跡の揺れ',1,3,.01],['count','粒子数',320,650,1],['burst','球殻の火花',1,2,.01],['shock','衝撃波の歪み',1,2,.01]]){
+for(const [key,title,value,max,step] of [['onset','開始 (秒)',0,5.99,.01],['until','終了 (秒)',6,6,.01],['attack','フェードイン',0,3,.01],['release','フェードアウト',0,3,.01],['gain','光量',1,3,.05],['hue','色相',196,360,1],['shift','寿命による色相差',0,180,1],['glow','グロー',1,2,.01],['stream','連続放出',0,1,1],['curl','流れの強さ',0,600,5],['cell','流れの幅',160,320,5],['sweep','移動時間 (秒)',.36,1,.01],['bend','曲がり',-218,420,1],['weave','うねり',0,260,1],['ribbon','光跡の太さ',1,2,.01],['swirl','渦の速度',0,1200,10],['core','渦の半径',120,300,1],['trail','尾の長さ',1,3,.05],['speed','初速',460,1800,10],['gravity','重力',450,1600,10],['spread','拡散',3,5,.01],['power','発光強度',1.27,2,.01],['jitter','光跡の揺れ',1,3,.01],['count','粒子数',320,650,1],['burst','球殻の火花',1,2,.01],['shock','衝撃波の歪み',1,2,.01]]){
  const label=document.createElement('label'),input=document.createElement('input'),out=document.createElement('output');
- input.id=key;label.htmlFor=key;label.append(title,out);controls.append(label,input);
- Object.assign(input,{type:'range',min:({shift:-180,cell:80,power:.1,swirl:-1200,core:60,trail:.25,gravity:-1600,bend:-420})[key]??0,max,step,value});
- input.oninput=()=>{params[key]=+input.value;recipe.selectedIndex=7;if(key==='stream')syncControls();out.value=input.value;draw()};params[key]=value;out.value=value;
+ input.id=key;label.htmlFor=key;label.append(title,out);const timed=['onset','until','attack','release'].includes(key);
+ (timed?timings:controls).append(label,input);
+ Object.assign(input,{type:'range',min:({until:.01,shift:-180,cell:80,power:.1,swirl:-1200,core:60,trail:.25,gravity:-1600,bend:-420})[key]??0,max,step,value});
+ input.oninput=()=>{
+ if(key==='onset'&&+input.value>=params.until)input.value=params.until-.01;
+ if(key==='until'&&+input.value<=params.onset)input.value=params.onset+.01;
+ params[key]=+input.value;recipe.selectedIndex=7;if(key==='stream')syncControls();out.value=input.value;draw()};params[key]=value;out.value=value;
 }
 // Sample the undistorted image on either side of a Gaussian phase ridge.
 function refract(x,y,R,strength){
@@ -60,8 +171,7 @@ function stage(hue){
   g.fillRect(x,y,i%3+.4,i%3+.4);
  }
 }
-const windowParams=params;
-const extra=(params=windowParams)=>[params.sweep,params.bend,params.ribbon,params.spread,params.gravity,params.speed,params.weave,params.swirl,params.core,params.trail,params.curl,params.cell,params.stream];
+const extra=(p=params)=>[p.sweep,p.bend,p.ribbon,p.spread,p.gravity,p.speed,p.weave,p.swirl,p.core,p.trail,p.curl,p.cell,p.stream];
 const presets=[
  [[154,497],[985,346],.36,-220,1.05,3.6,480,380,1.16,.86,490,184,1.4,.4],
  [[395,510],[468,461],0,0,0,1.12,1490,1420,1.4,0,610,26,1.65,1.3],
@@ -72,7 +182,7 @@ const presets=[
  [[285,564],[840,561],0,40,0,1.9,-430,180,.97,0,550,35,1.55,0]
 ];
 function syncControls(){
- for(const input of controls.querySelectorAll('input')){
+ for(const input of particles.querySelectorAll('input')){
   const key=input.id;
   const hidden=(!hdrMode.checked&&['gain','shift'].includes(key))||(hdrMode.checked&&key==='shock')||(params.sweep<0?['sweep','bend','weave','ribbon','spread','gravity','speed','swirl','core','trail','curl','cell','stream'].includes(key):key==='burst'||(params.stream&&['sweep','shock','ribbon','jitter','weave'].includes(key)));
   input.hidden=input.previousElementSibling.hidden=hidden;
@@ -83,7 +193,7 @@ function syncControls(){
 function choose(i){
  const [a,b,sweep,bend,ribbon,spread,gravity,speed,power,jitter,count,hue,glow,shock]=presets[i];
  pts.splice(0,2,[...a],[...b]);
- Object.assign(params,{gain:1,shift:i===6?-40:68,sweep,bend,ribbon,spread,gravity,speed,power,jitter,count,hue,glow,shock,swirl:i===4?960:0,core:120,trail:i>=5?2.65:i===4?2.25:1,curl:i===5?325:i===6?205:0,cell:i===5?195:160,stream:i>=5?1:0,weave:i===2?208:0,burst:1});
+ Object.assign(params,{onset:0,until:6,attack:0,release:0,gain:1,shift:i===6?-40:68,sweep,bend,ribbon,spread,gravity,speed,power,jitter,count,hue,glow,shock,swirl:i===4?960:0,core:120,trail:i>=5?2.65:i===4?2.25:1,curl:i===5?325:i===6?205:0,cell:i===5?195:160,stream:i>=5?1:0,weave:i===2?208:0,burst:1});
  syncControls();t=[.36,.24,.67,.41,.56,.84,1.2][i];draw();
 }
 recipe.onchange=()=>choose(recipe.selectedIndex);
@@ -92,12 +202,23 @@ function background(hue){
  bg.addColorStop(0,'hsl('+hue+' 40% 8%)');bg.addColorStop(1,'#030409');
  g.fillStyle=bg;g.fillRect(0,0,1200,675);
 }
-const gasDefaults=[[0,0,0,220,120,2.5],[1.5,1,18,270,165,2.4],[0,1.9,-25,200,105,3],[1.8,.7,170,240,190,2.9]];
-const gasInputs=[['発光',0,4,.1],['煙の濃さ',0,4,.1],['横風',-300,300,1],['上昇',50,400,5],['乱れ',0,300,5],['冷却',.5,6,.1]].map(([name,min,max,step])=>{
+const gasDefaults=[[0,0,0,220,120,2.5,0,-.8,6,30,0,0,0],[1.5,1,18,270,165,2.4,.65,-.8,6,30,.85,0,.85],[0,1.9,-25,200,105,3,.8,-.8,6,30,.6,0,1],[1.8,.7,170,240,190,2.9,.55,-.8,6,30,.7,0,.8]];
+let pending=0;
+function deferPreview(){
+ clearTimeout(pending);
+ pending=setTimeout(()=>{pending=0;last=performance.now();draw()},100);
+}
+const gasInputs=[['発光',0,4,.1],['煙の濃さ',0,4,.1],['横風',-300,300,1],['上昇',50,400,5],['乱れ',0,300,5],['冷却',.5,6,.1],['輪郭補正',0,1,.05],['点火 (秒)',-.8,5.9,.1],['停止 (秒)',0,6,.1],['発生半径',5,85,1],['ゆらぎ',0,1.5,.05],['炎の色相',0,360,1],['煙の陰影',0,1,.05]].map(([name,min,max,step])=>{
  const label=document.createElement('label'),el=document.createElement('input'),out=document.createElement('output');
  Object.assign(el,{type:'range',min,max,step});
  label.append(name,out,el);gasPanel.append(label);
- el.oninput=()=>{out.value=el.value;gasPreset.selectedIndex=4;draw()};
+ el.oninput=()=>{
+  const i=gasInputs.findIndex(entry=>entry.el===el);
+  if(i===7&&+el.value>=+gasInputs[8].el.value)el.value=+gasInputs[8].el.value-.1;
+  if(i===8&&+el.value<=+gasInputs[7].el.value)el.value=+gasInputs[7].el.value+.1;
+  out.value=el.value;gasPreset.selectedIndex=4;
+  if(i>=2&&i<=9){showMarkers();deferPreview()}else draw();
+ };
  return {el,out};
 });
 function gasValues(){return gasInputs.map(({el})=>+el.value)}
@@ -105,6 +226,10 @@ function setGas(values){
  const i=gasDefaults.findIndex(a=>a.every((v,k)=>v===values[k]));
  gasPreset.selectedIndex=i<0?4:i;
  gasInputs.forEach(({el,out},k)=>{el.value=values[k];out.value=el.value});
+}
+for(const [i,name] of [[0,'発光と流れ'],[7,'発生源'],[10,'描画']]){
+ const title=document.createElement('h3');title.textContent=name;
+ gasInputs[i].el.parentElement.before(title);
 }
 gasPreset.onchange=()=>{setGas(gasDefaults[gasPreset.selectedIndex]);draw()};
 const snapshot=()=>({...params,points:pts.map(p=>p.slice()),seed:+seed.value});
@@ -120,21 +245,32 @@ function swap(){
 }
 function scene(){
  const current=snapshot();
- return {gas:gasValues(),hdr:hdrMode.checked,dual:dual.checked,exposure:+exposure.value,active,
+ return {loop:+repeatEnd.value,gas:gasValues(),hdr:hdrMode.checked,dual:dual.checked,exposure:+exposure.value,active,
          layers:active?[other,current]:[current,other],seconds:t};
 }
+let panel='gas',exporting=false,building=false;
 function controlsState(){
- const enabled=hdrMode.checked;gasPanel.hidden=!enabled;
+ const enabled=hdrMode.checked;
  if((!enabled||!dual.checked)&&active)swap();
- dual.disabled=exposure.disabled=!enabled;
- layerA.disabled=!enabled||!active;
- layerB.disabled=!enabled||!dual.checked||!!active;
- layerA.classList.toggle('selected',!active);
+ if(!enabled)panel='particle';
+ if(panel==='gas'&&active)panel='particle';
+ timings.hidden=!enabled;gasTab.disabled=dual.disabled=exposure.disabled=!enabled;
+ layerB.disabled=!enabled||!dual.checked;
+ gasPanel.hidden=panel!=='gas';
+ particles.hidden=!gasPanel.hidden;
+ gasTab.classList.toggle('selected',panel==='gas');
+ layerA.classList.toggle('selected',panel==='particle'&&!active);
  layerB.classList.toggle('selected',!!active);
  ev.value=Number(exposure.value).toFixed(2)+'×';
  syncControls();draw();
 }
-layerA.onclick=layerB.onclick=()=>{swap();controlsState()};
+function inspectLayer(tab,index){
+ if(index!==active)swap();
+ panel=tab;inspect.scrollTop=0;controlsState();
+}
+gasTab.onclick=()=>inspectLayer('gas',0);
+layerA.onclick=()=>inspectLayer('particle',0);
+layerB.onclick=()=>inspectLayer('particle',1);
 hdrMode.onchange=dual.onchange=controlsState;
 exposure.oninput=()=>{ev.value=Number(exposure.value).toFixed(2)+'×';draw()};
 const lightCanvas=document.createElement('canvas');
@@ -144,8 +280,10 @@ function hdrPixels(){
  const state=scene();
  wasm.resetLight();
  for(const p of state.layers.slice(0,state.dual?2:1)){
-  const n=wasm.frame(t,...p.points.flat(),p.power,p.jitter,p.count,p.seed,p.burst,...extra(p));
-  if(p.gain)wasm.accumulate(n,p.hue,p.shift,p.gain,p.glow);
+  const gain=Math.fround(p.gain*wasm.envelope(t,p.onset,p.until,p.attack,p.release));
+  const age=Math.fround(t)-Math.fround(p.onset);
+  const n=gain?wasm.frame(age,...p.points.flat(),p.power,p.jitter,p.count,p.seed,p.burst,...extra(p)):0;
+  if(n)wasm.accumulate(n,p.hue,p.shift,gain,p.glow);
   if(p===state.layers[0])wasm.gas(t,...p.points.flat(),p.seed,...state.gas);
  }
  const ptr=wasm.resolve(state.exposure);
@@ -154,11 +292,18 @@ function hdrPixels(){
 function paintLight(transparent){
  lightContext.putImageData(new ImageData(hdrPixels(),1200,675),0,0);
  g.clearRect(0,0,1200,675);
- if(!transparent)background(221);
- g.save();g.globalCompositeOperation=gasValues()[1]?'source-over':'lighter';g.drawImage(lightCanvas,0,0);g.restore();
+ if(!transparent){
+  if(backdrop.selectedIndex===0)background(221);
+  else{
+   g.fillStyle=backdrop.selectedIndex===1?g.createPattern(board,'repeat'):'#fff';
+   g.fillRect(0,0,1200,675);
+  }
+ }
+ g.save();g.globalCompositeOperation=backdrop.selectedIndex||gasValues()[1]?'source-over':'lighter';g.drawImage(lightCanvas,0,0);g.restore();
 }
 function draw(transparent=false){
- if(!other)return;
+ if(!other||building)return;
+ if(pending){clearTimeout(pending);pending=0}
  const modern=params.sweep>=0;
  if(hdrMode.checked)paintLight(transparent);
  else{
@@ -212,25 +357,161 @@ function draw(transparent=false){
  const strength=params.stream||since<0?0:26*params.shock*Math.max(0,1-since)**2;
  if(strength>1.17)refract(...pts[1],30+440*since,strength);
  }
- if(!transparent && !running && modern){
+ if(!transparent && !running && (modern||hdrMode.checked)){
   g.strokeStyle='#b0d8e588';g.lineWidth=1.5;
   for(const [x,y] of pts){g.beginPath();g.arc(x,y,10,0,Math.PI*2);g.stroke()}
  }
- seek.value=t;stamp.textContent=t.toFixed(3)+'s';
+ showMarkers();seek.value=t;stamp.textContent=t.toFixed(3)+'s';
 }
 function pause(){running=false;play.textContent='▶';draw()}
-play.onclick=()=>{if(running)pause();else{running=true;play.textContent='Ⅱ'}};
+play.onclick=()=>{if(running)pause();else{running=true;last=performance.now();play.textContent='Ⅱ'}};
 reset.onclick=()=>{t=0;draw()};
-seek.oninput=()=>{pause();t=+seek.value;draw()};
-randomize.onclick=()=>{seed.value=Math.floor(Math.random()*999999);draw()};
+seek.oninput=()=>{t=+seek.value;pause()};
+randomize.onclick=()=>{const before=recordBefore();seed.value=Math.floor(Math.random()*999999);commitEdit(before);draw()};
 function point(e){let b=c.getBoundingClientRect();return [(e.clientX-b.left)*1200/b.width,(e.clientY-b.top)*675/b.height]}
-c.onpointerdown=e=>{let [x,y]=point(e);drag=pts.find(([u,v])=>Math.hypot(x-u,y-v)<65);if(drag)c.setPointerCapture(e.pointerId)};
-c.onpointermove=e=>{if(drag){let [x,y]=point(e);drag[0]=Math.max(0,Math.min(1200,x));drag[1]=Math.max(0,Math.min(675,y));draw()}};
-c.onlostpointercapture=()=>drag=null;
-onkeydown=e=>{if(e.code==='Space'){e.preventDefault();play.click()}else if(['ArrowLeft','ArrowRight'].includes(e.code)&&e.target.tagName!=='INPUT'){pause();t=Math.max(0,Math.min(6,t+(e.code==='ArrowLeft'?-1:1)/60));draw()}};
+c.onpointerdown=e=>{let [x,y]=point(e);drag=pts.find(([u,v])=>Math.hypot(x-u,y-v)<65);if(drag){c.setPointerCapture(e.pointerId);pause()}};
+c.onpointermove=e=>{if(drag){let [x,y]=point(e);drag[0]=Math.max(0,Math.min(1200,x));drag[1]=Math.max(0,Math.min(675,y));deferPreview()}};
+c.onlostpointercapture=()=>{if(drag){commitEdit(beforeInput);clearTimeout(pending);pending=0;draw()}drag=null;beforeInput=null};
+const historyBack=[],historyNext=[];
+function recordBefore(){
+ if(!other||building)return;
+ const saved=scene();
+ return {saved,panel,recipe:recipe.selectedIndex,pick:scenePick.selectedIndex};
+}
+function historyButtons(){
+ undo.disabled=!historyBack.length;
+ redo.disabled=!historyNext.length;
+}
+function commitEdit(before,custom=true){
+ if(!before)return;
+ const state=scene();
+ const fingerprint=v=>JSON.stringify({...v,seconds:0,active:0});
+ if(fingerprint(before.saved)===fingerprint(state))return;
+ if(custom)scenePick.selectedIndex=6;
+ historyBack.push(before);
+ if(historyBack.length>50)historyBack.shift();
+ historyNext.length=0;historyButtons();
+}
+function restoreHistory(from,to){
+ if(!from.length)return;
+ to.push(recordBefore());
+ const entry=from.pop(),s=entry.saved;
+ running=false;play.textContent='▶';
+ t=s.seconds;repeatEnd.value=s.loop;panel=entry.panel;active=s.active;
+ setGas(s.gas);other=s.layers[1-active];restore(s.layers[active]);
+ hdrMode.checked=s.hdr;dual.checked=s.dual;exposure.value=s.exposure;
+ recipe.selectedIndex=entry.recipe;scenePick.selectedIndex=entry.pick;
+ controlsState();historyButtons();
+}
+undo.onclick=()=>restoreHistory(historyBack,historyNext);
+redo.onclick=()=>restoreHistory(historyNext,historyBack);
+let beforeInput=null;
+function editable(el){
+ return el.matches('#timings input,#controls input,#gasPanel input,#exposure,#dual,#hdrMode,#recipe,#gasPreset,#scenePick');
+}
+document.addEventListener('pointerdown',e=>{
+ if(editable(e.target)||e.target===c)beforeInput=recordBefore();
+},true);
+document.addEventListener('keydown',e=>{
+ if(editable(e.target)&&!beforeInput)beforeInput=recordBefore();
+},true);
+document.addEventListener('change',e=>{
+ if(editable(e.target)){
+  commitEdit(beforeInput,e.target!==scenePick);beforeInput=null;
+ }
+});
+function buildScene(i){
+ building=true;
+ active=0;panel=i>=4?'particle':'gas';
+ hdrMode.checked=dual.checked=true;exposure.value=1;
+ seed.value=87;
+ choose(i===4?5:6);
+ Object.assign(params,{count:175,gain:.9,hue:47,shift:-42,trail:.85,gravity:-640});
+ pts.splice(0,2,[417,548],[765,551]);
+ if(i===1)Object.assign(params,{hue:209,shift:70,count:290,gravity:-990});
+ if(i===2||i===3)params.gain=0;
+ if(i===4){
+  choose(5);
+  Object.assign(params,{count:290,gain:.8,hue:48,shift:-47,curl:290,gravity:-100,trail:1.4});
+ }
+ if(i===5){
+  choose(1);
+  pts.splice(0,2,[1010,422],[868,334]);
+  Object.assign(params,{hue:37,shift:-34,count:560,speed:1060,gravity:780,spread:3.65,trail:1.55,onset:.43,until:1.94,release:.54});
+ }
+ other=snapshot();seed.value=42;
+ recipe.selectedIndex=i===4?5:6;choose(recipe.selectedIndex);
+ if(i!==4){
+  Object.assign(params,{count:70,gain:.45,trail:.65});
+  pts.splice(0,2,[428,557],[749,557]);
+ }
+ setGas(gasDefaults[1]);
+ if(i===1){
+  setGas([2,.6,-34,335,210,2.1,.8,-.8,6,24,1.05,174,1]);
+  Object.assign(params,{hue:193,shift:65});pts.splice(0,2,[492,554],[703,549]);
+ }else if(i===2){
+  setGas([3.2,1.7,12,325,230,3.2,.7,.2,.6,63,1.2,0,1]);
+  params.gain=0;pts.splice(0,2,[525,485],[675,485]);t=.61;
+ }else if(i===3){
+  setGas([0,2.4,34,210,130,2,.8,-.8,6,36,.8,0,1]);
+  params.gain=0;pts.splice(0,2,[527,575],[625,575]);t=2.3;
+ }else if(i===4)setGas(gasDefaults[0]);
+ else if(i===5){
+  recipe.selectedIndex=0;choose(0);
+  setGas(gasDefaults[0]);pts.splice(0,2,[183,400],[868,334]);
+  Object.assign(params,{bend:-54,shift:60,jitter:1.46,sweep:.28,onset:.15,until:1.6,attack:.15,release:.42});
+  t=.54;
+ }
+ repeatEnd.value=[2,4,5].includes(i)?2:6;building=false;scenePick.selectedIndex=i;inspect.scrollTop=0;controlsState();
+ last=performance.now();
+}
+scenePick.onchange=()=>buildScene(scenePick.selectedIndex);
+const board=document.createElement('canvas');
+board.width=board.height=40;
+const ctx=board.getContext('2d');
+ctx.fillStyle='#82858b';ctx.fillRect(0,0,40,40);
+ctx.fillStyle='#686b71';ctx.fillRect(0,0,20,20);ctx.fillRect(20,20,20,20);
+backdrop.onchange=drawPreview;
+function drawPreview(){draw()}
+function showMarkers(){
+ const state=scene();
+ [bandA,bandB].forEach((band,i)=>{
+  const p=state.layers[i];
+  const enabled=state.hdr&&p.gain>0&&(i===0||state.dual);
+  band.style.marginLeft=p.onset/6*100+'%';
+  band.style.width=enabled?(p.until-p.onset)/6*100+'%':'0%';
+  band.title='粒子 '+(i?'B':'A')+'　'+p.onset+' – '+p.until+' s';
+  const span=p.until-p.onset;
+  const up=Math.min(100,100*p.attack/span),down=Math.max(0,100*(1-p.release/span));
+  band.style.maskImage='linear-gradient(to right,transparent 0%,black '+up+'%,black '+Math.max(up,down)+'%,transparent 100%)';
+ });
+
+ const v=gasValues();
+ const visible=hdrMode.checked && (v[0]>0||v[1]>0);
+ const start=Math.max(v[7],0);
+ feed.style.marginLeft=(start/6*100)+'%';
+ feed.style.width=visible?((v[8]-start)/6*100)+'%':'0%';
+ feedLabel.textContent=visible?'発生区間  '+v[7].toFixed(1)+' – '+v[8].toFixed(1)+' s':'発生なし';
+}
+function stepBy(delta){
+ t=Math.max(0,Math.min(6,t+delta/60));pause();
+}
+prev.onclick=()=>stepBy(-1);
+next.onclick=()=>stepBy(1);
+onkeydown=e=>{
+ if(exportDialog.open||exporting)return;
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){
+  e.preventDefault();(e.shiftKey?redo:undo).click();return;
+ }
+ if(e.target.matches('select,input[type=number]'))return;
+ if(e.code==='Space'){e.preventDefault();play.click()}
+ else if(['ArrowLeft','ArrowRight'].includes(e.code)&&e.target.tagName!=='INPUT'){
+  e.preventDefault();stepBy(e.code==='ArrowLeft'?-1:1);
+ }
+};
 function download(name, text){
  const link=document.createElement('a');
- link.href=URL.createObjectURL(new Blob([text]));
+ link.href=URL.createObjectURL(text instanceof Blob?text:new Blob([text]));
  link.download=name;
  link.click();
  setTimeout(()=>URL.revokeObjectURL(link.href),1000);
@@ -244,12 +525,12 @@ png.onclick=()=>{
 save.onclick=()=>download('arc.json',JSON.stringify(scene(),null,2));
 loadPreset.onclick=()=>file.click();
 function validated(raw){
- const obj={gain:1,shift:0,curl:0,cell:160,stream:0,swirl:0,core:120,trail:1,weave:0,sweep:-1,bend:0,ribbon:1,spread:1,gravity:300,speed:600,burst:0,shock:0,...raw};
+ const obj={onset:0,until:6,attack:0,release:0,gain:1,shift:0,curl:0,cell:160,stream:0,swirl:0,core:120,trail:1,weave:0,sweep:-1,bend:0,ribbon:1,spread:1,gravity:300,speed:600,burst:0,shock:0,...raw};
  const valid=(v,max)=>Number.isFinite(v)&&v>=0&&v<=max;
- if(!Array.isArray(obj.points)||obj.points.length!==2||
+ if(obj.onset>=obj.until||!Array.isArray(obj.points)||obj.points.length!==2||
     !obj.points.every(p=>Array.isArray(p)&&p.length===2&&valid(p[0],1200)&&valid(p[1],675))||
     !Number.isInteger(obj.seed)||!valid(obj.seed,4294967295))throw Error();
- for(const input of controls.querySelectorAll('input')){
+ for(const input of particles.querySelectorAll('input')){
   if(input.id==='sweep'&&obj.sweep===-1)continue;
   const test=input.cloneNode();
   test.value=obj[input.id];
@@ -268,16 +549,19 @@ file.onchange=async()=>{
   if(!Array.isArray(state.layers)||state.layers.length!==2||![0,1].includes(state.active)||
      typeof state.hdr!=='boolean'||typeof state.dual!=='boolean'||check.valueAsNumber!==state.exposure||
      !Number.isFinite(state.seconds)||state.seconds<0||state.seconds>6)throw Error();
+  if(state.loop!==undefined&&![1,2,6].includes(state.loop))throw Error();
   const loaded=state.layers.map(validated);
-  const gas=state.gas??gasDefaults[0];
-  if(!Array.isArray(gas)||gas.length!==6||!gasInputs.every(({el},i)=>{
+  let gas=state.gas??gasDefaults[0];
+  if(Array.isArray(gas)&&gas.length===6)gas=gas.concat([0,-.8,6,30,0,0,0]);
+  if(!Array.isArray(gas)||gas.length!==13||gas[7]>=gas[8]||!gasInputs.every(({el},i)=>{
    const test=el.cloneNode();test.value=gas[i];return test.valueAsNumber===gas[i];
   }))throw Error();
-  setGas(gas);
-  pause();t=state.seconds;active=state.active;
+  const before=recordBefore();setGas(gas);
+  running=false;play.textContent='▶';repeatEnd.value=state.loop??6;
+  t=state.seconds;active=state.active;
   other=loaded[1-active];restore(loaded[active]);
   hdrMode.checked=state.hdr;dual.checked=state.dual;exposure.value=state.exposure;
-  controlsState();
+  controlsState();commitEdit(before);
  }catch{alert('Arc Studio の設定ファイルを選択してください。')}
 };
 cpp.onclick=()=>{
@@ -289,8 +573,10 @@ cpp.onclick=()=>{
  download('arc_preset.hpp',`#pragma once
 #include "plume.hpp"
 #define ARC_PLUME_PRESET 1
+#define ARC_TIMED_LAYERS 1
 #define ARC_HDR_PRESET ${state.hdr?1:0}
 namespace arc_preset {
+inline constexpr arc::hdr::Timing firstTime{${fields([a.onset,a.until,a.attack,a.release])}},secondTime{${fields([b.onset,b.until,b.attack,b.release])}};
 inline constexpr arc::pyro::Settings gas{${fields(state.gas)}};
 inline constexpr arc::Params params${model(a)}, second${model(b)};
 inline constexpr arc::hdr::Style firstStyle${style(a)}, secondStyle${style(b)};
@@ -303,12 +589,158 @@ inline constexpr float glow = float(${a.glow});
 }
 `);
 };
-function tick(now){if(running){t=(t+(now-last)*.001*parseFloat(rate.value))%6;draw()}last=now;requestAnimationFrame(tick)}
-setGas(gasDefaults[1]);
-choose(6);params.count=175;params.gain=.9;params.hue=47;params.shift=-42;params.trail=.85;params.gravity=-640;
-pts.splice(0,2,[417,548],[765,551]);seed.value=87;
-other=snapshot();seed.value=42;
-recipe.selectedIndex=6;choose(6);params.count=70;params.gain=.45;params.trail=.65;
-pts.splice(0,2,[428,557],[749,557]);
-controlsState();requestAnimationFrame(tick)
+// Store PNGs directly. ZIP local and central headers use little-endian fields.
+const crcTable=Uint32Array.from({length:256},(_,n)=>{
+ let v=n;
+ for(let j=0;j<8;j++)v=(v>>>1)^((v&1)?0xedb88320:0);
+ return v>>>0;
+});
+function crc(bytes){
+ let v=0xffffffff;
+ for(let i=0;i<bytes.length;i++)v=crcTable[(v^bytes[i])&255]^(v>>>8);
+ return (v^0xffffffff)>>>0;
+}
+function archive(){
+ const body=[],directory=[];let offset=0;
+ function add(name,bytes){
+  const text=new TextEncoder().encode(name);
+  const sum=crc(bytes);
+  function record(central){
+   const header=new Uint8Array((central?46:30)+text.length);
+   const data=new DataView(header.buffer);
+   let n=0;
+   const w16=x=>{data.setUint16(n,x,true);n+=2};
+   const w32=x=>{data.setUint32(n,x,true);n+=4};
+   w32(central?0x02014b50:0x04034b50);
+   if(central)w16(20);
+   w16(20);w16(0);w16(0);w16(0);w16(33);
+   w32(sum);w32(bytes.length);w32(bytes.length);w16(text.length);w16(0);
+   if(central){w16(0);w16(0);w16(0);w32(0);w32(offset)}
+   header.set(text,n);
+   return header;
+  }
+  const local=record(false);
+  body.push(local,bytes);directory.push(record(true));
+  offset+=local.length+bytes.length;
+ }
+ function finish(){
+  const tail=new DataView(new ArrayBuffer(22));
+  tail.setUint32(0,0x06054b50,true);
+  tail.setUint16(8,directory.length,true);tail.setUint16(10,directory.length,true);
+  tail.setUint32(12,directory.reduce((n,d)=>n+d.length,0),true);
+  tail.setUint32(16,offset,true);
+  return new Blob([...body,...directory,tail.buffer],{type:'application/zip'});
+ }
+ return {add,finish};
+}
+// Extrude two texels per side so a bilinear tap at a tile edge sees the
+// same sprite. The manifest contains only the inner unpadded rectangles.
+function atlasPlan(count,width){
+ const height=width*9/16,pad=2,max=4096;
+ const pitchX=width+2*pad,pitchY=height+2*pad;
+ const cols=Math.min(Math.ceil(Math.sqrt(count*pitchY/pitchX)),Math.floor(max/pitchX));
+ const rows=Math.min(Math.ceil(count/cols),Math.floor(max/pitchY));
+ const capacity=cols*rows;
+ return {width,height,pad,pitchX,pitchY,cols,rows,capacity,pages:Math.ceil(count/capacity)};
+}
+function atlasWriter(z,range){
+ const plan=atlasPlan(range.count,+format.value);
+ const {width,height,pad,pitchX,pitchY,cols,capacity}=plan;
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+ const pages=[],frames=[];
+ async function push(index){
+  const slot=index%capacity,page=Math.floor(index/capacity);
+  if(slot===0){
+   canvas.width=cols*pitchX;
+   canvas.height=Math.ceil(Math.min(range.count-index,capacity)/cols)*pitchY;
+   ctx.imageSmoothingQuality='high';
+   pages.push({image:'atlas_'+String(page).padStart(2,'0')+'.png',width:canvas.width,height:canvas.height});
+  }
+  const x=slot%cols*pitchX+pad,y=Math.floor(slot/cols)*pitchY+pad;
+  ctx.drawImage(c,x,y,width,height);
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(canvas,x,y,1,height,x-pad,y,pad,height);
+  ctx.drawImage(canvas,x+width-1,y,1,height,x+width,y,pad,height);
+  ctx.drawImage(canvas,x-pad,y,pitchX,1,x-pad,y-pad,pitchX,pad);
+  ctx.drawImage(canvas,x-pad,y+height-1,pitchX,1,x-pad,y+height,pitchX,pad);
+  ctx.imageSmoothingEnabled=true;
+  frames.push({index,page,x,y,width,height,seconds:range.start+index/range.hz});
+  if(slot+1===capacity||index+1===range.count){
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+   if(!blob)throw Error('シートの PNG 変換に失敗しました');
+   z.add(pages[page].image,new Uint8Array(await blob.arrayBuffer()));
+  }else await new Promise(resolve=>setTimeout(resolve,0));
+ }
+ function finish(){
+  const meta={version:1,origin:'top-left',unit:'px',alpha:'straight',padding:pad,range,pages,frames};
+  z.add('atlas.json',new TextEncoder().encode(JSON.stringify(meta,null,2)));
+ }
+ return {push,finish};
+}
+let cancelRequested=false;
+function exportRange(){
+ const start=inTime.valueAsNumber,end=outTime.valueAsNumber,hz=+fps.value;
+ const count=Math.ceil((end-start)*hz-1e-8);
+ return {start,end,hz,count};
+}
+function showRange(){
+ const {count}=exportRange();
+ const valid=inTime.checkValidity()&&outTime.checkValidity()&&count>0;
+ startExport.disabled=!valid;
+ if(!valid)exportInfo.textContent='0〜6 秒の範囲で開始と終了を指定してください。';
+ else if(+format.value){
+  const plan=atlasPlan(count,+format.value);
+  exportInfo.textContent=count+' コマ · '+plan.pages+' シート · 余白 2 px · atlas.json';
+ }else exportInfo.textContent=count+' 枚　·　1200 × 675 px';
+}
+format.onchange=inTime.oninput=outTime.oninput=fps.onchange=showRange;
+sequence.onclick=()=>{pause();progress.value=0;showRange();exportDialog.showModal()};
+cancelExport.onclick=()=>{if(exporting)cancelRequested=true;else exportDialog.close()};
+exportDialog.oncancel=e=>{if(exporting){e.preventDefault();cancelRequested=true}};
+startExport.onclick=async()=>{
+ const range=exportRange(),saved=scene(),z=archive();
+ const {start,hz,count}=range;
+ const fields=[inTime,outTime,fps,format,startExport];
+ const sheets=+format.value?atlasWriter(z,range):null;
+ for(const field of fields)field.disabled=true;
+ exporting=true;cancelRequested=false;cancelExport.textContent='中止';
+ progress.max=count;progress.value=0;
+ try{
+  z.add('scene.json',new TextEncoder().encode(JSON.stringify({...saved,range},null,2)));
+  for(let frame=0;frame<count;frame++){
+   exportInfo.textContent=(frame+1)+' / '+count+' 枚を処理中';
+   t=start+frame/hz;
+   draw(true);
+   if(sheets)await sheets.push(frame);
+   else{
+    const blob=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
+   if(cancelRequested)break;
+   if(!blob)throw Error('PNG 変換に失敗しました');
+   z.add('frame_'+String(frame).padStart(4,'0')+'.png',new Uint8Array(await blob.arrayBuffer()));
+   }
+   if(cancelRequested)break;
+   progress.value=frame+1;
+  }
+  if(!cancelRequested){
+   if(sheets)sheets.finish();
+   download(sheets?'arc-atlas.zip':'arc-frames.zip',z.finish());
+   exportDialog.close();message.textContent=count+' コマの'+(sheets?'スプライトシート':'透過 PNG')+'と設定を ZIP にまとめました。';
+  }else exportInfo.textContent='中止しました。';
+ }catch(error){exportInfo.textContent='書き出し失敗　'+error.message}
+ finally{
+  for(const field of fields)field.disabled=false;
+  cancelExport.textContent='閉じる';exporting=false;t=saved.seconds;draw();
+ }
+};
+repeatEnd.onchange=()=>{if(t>=+repeatEnd.value){t=0;draw()}};
+function tick(now){
+ if(running&&!exporting&&!pending&&!drag){
+  const delta=Math.max(0,Math.min(150,now-last));
+  t=(t+delta*.001*parseFloat(rate.value))%(+repeatEnd.value);
+  draw();
+ }
+ last=now;
+ requestAnimationFrame(tick);
+}
+buildScene(0);requestAnimationFrame(tick)
 </script></html>
