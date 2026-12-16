@@ -74,6 +74,7 @@ inline Image render(int w,int h,float seconds,Params p={},Look look={},Image bg=
        !valid(p.u,1200)||!valid(p.y,675)||!valid(p.v,675)||!valid(p.count,650)||
        !valid(p.sweep+1,2)||!valid(p.bend+420,840)||!valid(p.ribbon,2)||
        !valid(p.spread,5)||!valid(p.gravity+1600,3200)||!valid(p.swirl+1200,2400)||!valid(p.core-60,240)||!valid(p.trail-.25f,2.75f)||
+       !valid(p.curl,600)||!valid(p.cell-80,240)||(p.stream!=0&&p.stream!=1)||
        !valid(p.weave,260)||!valid(p.speed,1800)||
        !valid(p.power,2)||!valid(p.jitter,3)||!valid(p.burst,2)||!valid(look.hue,360)||
        !valid(look.glow,2)||!valid(look.shock,2)||(!bg.empty()&&bg.size()!=size_t(w*h)))
@@ -125,7 +126,7 @@ inline Image render(int w,int h,float seconds,Params p={},Look look={},Image bg=
             };
             if(moving){
                 float pulse=clamp01(1-event*4);
-                if(pulse>0){
+                if(!p.stream && pulse>0){
                     float dx=(i%w-ox)/s-tip.x,dy=(i/w-oy)/s-tip.y;
                     float core=1/(1+.004f*(dx*dx+dy*dy));
                     e=e+blue*(core*core*32*pulse*look.glow*p.power);
@@ -139,7 +140,7 @@ inline Image render(int w,int h,float seconds,Params p={},Look look={},Image bg=
         Pixel layer{map(e.r),map(e.g),map(e.b),map(e.a)};
         bg[i]=layer+bg[i]*(1-layer.a);
     }
-    if(age>=p.sweep && event<1)detail::warp(bg,w,h,ox+p.u*s,oy+p.v*s,s,event,look.shock);
+    if(!p.stream && age>=p.sweep && event<1)detail::warp(bg,w,h,ox+p.u*s,oy+p.v*s,s,event,look.shock);
     return bg;
 }
 } // arc

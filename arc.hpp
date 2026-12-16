@@ -19,6 +19,7 @@ struct Params {
     // Negative sweep retains the original continuous beam.
     float sweep=-1,bend=0,ribbon=1,spread=1,gravity=300,speed=600,weave=0;
     float swirl=0,core=120,trail=1;
+    float curl=0,cell=160,stream=0;
 };
 struct Random {
     unsigned state;
@@ -66,15 +67,44 @@ inline Point twist(Point d,float age,float speed,float core){
     float norm=1/root(c*c+s*s);
     return {(c*d.x-s*d.y)*norm,(s*d.x+c*d.y)*norm};
 }
+// 2D stream function: differentiated quintic value noise.
+// Scale the potential by the cell width to keep velocity units independent.
+inline float lattice(int x,int y,unsigned seed){
+    unsigned n=unsigned(x)*0x9e3779b9u+unsigned(y)*0x85ebca6bu+seed;
+    n=(n^(n>>16))*0x7feb352du;
+    n=(n^(n>>15))*0x846ca68bu;
+    return float((n^(n>>16))>>8)/8388608.f-1;
+}
+inline Point curlCell(Point p,unsigned seed){
+    int x=int(p.x)-(p.x<int(p.x)), y=int(p.y)-(p.y<int(p.y));
+    float u=p.x-x,v=p.y-y;
+    auto smooth=[](float t){return t*t*t*(10+t*(6*t-15));};
+    auto slope=[](float t){return 30*t*t*(1-t)*(1-t);};
+    float a=lattice(x,y,seed),b=lattice(x+1,y,seed);
+    float c=lattice(x,y+1,seed),d=lattice(x+1,y+1,seed);
+    float cross=a-b-c+d;
+    return {slope(v)*(c-a+smooth(u)*cross),-slope(u)*(b-a+smooth(v)*cross)};
+}
+inline Point flow(Point pos,unsigned seed,float scale){
+    Point p=pos*(1/scale);
+    Point large=curlCell(p,seed);
+    Point small=curlCell({.8f*p.x-1.8f*p.y,1.8f*p.x+.8f*p.y},seed+711);
+    return large*.52f+Point{.8f*small.x+1.8f*small.y,-1.8f*small.x+.8f*small.y}*.085f;
+}
+template<class Velocity>
+inline Point midpoint(Point p,float time,float dt,Velocity velocity){
+    Point half=p+velocity(p,time)*(.5f*dt);
+    return p+velocity(half,time+.5f*dt)*dt;
+}
 // A moving emitter and tapered strands share a quadratic guide.
 // Birth time, launch velocity and drag are independent of frame rate.
 template<class Emit>
 void motion(float seconds,Params p,Emit emit){
     float age=phase(seconds);
-    unsigned base=p.seed*747796405u+unsigned(seconds*.5f)*2891336453u;
+    unsigned base=p.seed*747796405u+(p.stream?0:unsigned(seconds*.5f)*2891336453u);
     float tip=head(age,p.sweep);
     float fade=clamp01(1-(age-p.sweep)/.48f);
-    if(p.ribbon>0 && fade>0 && tip>0){
+    if(!p.stream && p.ribbon>0 && fade>0 && tip>0){
         for(int j=0;j<16;j++){
             Random r{(base+unsigned(j)*3266489917u)|1u};
             float offset=j? (r()-.5f)*p.jitter*115:0;
@@ -104,8 +134,14 @@ void motion(float seconds,Params p,Emit emit){
         r();
         float birth=r()*p.sweep+r()*.07f;
         float a=age-birth,life=.35f+r()*(p.sweep==0?1.24f:.66f);
-        if(a<0||a>=life)continue;
         float f=head(birth,p.sweep);
+        if(p.stream){
+            // Each particle restarts invisibly at a stable phase of the loop.
+            a=phase(age+2*r());
+            life=2;
+            f=r();
+        }
+        if(a<0||a>=life)continue;
         Point origin=path(p,f);
         float dx=p.u-p.x,dy=p.v-p.y,len=root(dx*dx+dy*dy);
         Point axis=len>0?Point{dx/len,dy/len}:Point{1,0};
@@ -114,17 +150,38 @@ void motion(float seconds,Params p,Emit emit){
         float lateral=(r()+r()-1)*p.spread;
         Point v=axis*(speed*(1-p.spread*.28f*r()))+side*(speed*lateral);
         float drag=.3f+r()*1.25f;
+        // Fixed birth-relative steps. Reuse the same history for all tail points.
+        constexpr int hz=120;
+        Point history[2*hz+1];
+        auto velocity=[&](Point q,float time){
+            float k=1+drag*time;
+            return v*(1/(k*k))+Point{0,p.gravity*time}+flow(q,p.seed,p.cell)*p.curl;
+        };
+        if(p.curl){
+            history[0]=origin;
+            for(int n=0;n<int(a*hz);n++)
+                history[n+1]=midpoint(history[n],float(n)/hz,1.f/hz,velocity);
+        }
         auto at=[&](float s){
             Point pos=origin+v*(s/(1+drag*s))+Point{0,p.gravity*s*s*.5f};
+            if(p.curl){
+                int n=int(s*hz);
+                float t=float(n)/hz;
+                pos=midpoint(history[n],t,s-t,velocity);
+            }
             if(p.swirl==0)return pos;
             return Point{p.u,p.v}+twist({pos.x-p.u,pos.y-p.v},s,p.swirl,p.core);
         };
         float tail=(.006f+.064f*r()*r())*p.trail;
         float size=.35f+r()*r()*3.2f;
         float energy=1-a/life;
+        if(p.stream){
+            energy=clamp01(6*a)*clamp01(2*(life-a));
+            tail*=1.8f;
+        }
         float layer=r()<.16f?0.f:2.f;
         Point last=at(a);
-        int segments=(p.swirl!=0||p.trail>1)?8:3;
+        int segments=(p.curl||p.stream||p.swirl!=0||p.trail>1)?8:3;
         for(int j=1;j<=segments;j++){
             float delay=tail*j/segments;
             float k=segments==3?float(j):3.f*j/segments;

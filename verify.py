@@ -11,7 +11,7 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     page = browser.new_page()
     page.set_content(Path('index.html').read_text())
     page.evaluate('pause()')
-    for i,seconds in [(0,0),(0,.41),(1,.24),(2,.67),(3,.41),(4,.56),(0,6)]:
+    for i,seconds in [(0,0),(0,.41),(1,.24),(2,.67),(3,.41),(4,.56),(5,.84),(6,1.2),(0,6)]:
         page.evaluate("(i)=>choose(i)",i)
         page.evaluate('(s)=>{t=s;draw()}', seconds)
         with page.expect_download() as download:
@@ -21,6 +21,24 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
             const n = wasm.frame(t,...pts.flat(),params.power,params.jitter,params.count,+seed.value,params.burst,...extra());
             return Array.from(new Float32Array(wasm.memory.buffer, wasm.data(), n*7));
         }''')
+        if i==5:
+            with page.expect_download() as png:
+                page.click('#png')
+            png.value.save_as(Path(tmp) / 'frame.png')
+            import base64
+            data=base64.b64encode((Path(tmp) / 'frame.png').read_bytes()).decode()
+            assert page.evaluate("""async data=>{
+                const im=new Image();
+                im.src='data:image/png;base64,'+data;
+                await im.decode();
+                const cv=document.createElement('canvas');
+                cv.width=im.width;cv.height=im.height;
+                const ctx=cv.getContext('2d');
+                ctx.drawImage(im,0,0);
+                const a=ctx.getImageData(0,0,cv.width,cv.height).data;
+                return cv.width===1200 && cv.height===675 &&
+                    [0,255].every(alpha=>a.some((v,i)=>i%4===3&&v===alpha));
+            }""",data)
         with page.expect_download() as saved:
             page.click('#save')
         saved.value.save_as(Path(tmp) / 'config.json')
