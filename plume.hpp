@@ -1,10 +1,11 @@
 #pragma once
 #include "hdr.hpp"
+#include "projection.hpp"
 namespace arc::pyro {
 struct Settings {
     float flame=0,smoke=0,wind=0,lift=220,noise=120,cooling=2.5f;
     float detail=0,start=-.8f,stop=6,width=30;
-    float grain=0,hue=0,shade=0,smooth=0;
+    float grain=0,hue=0,shade=0,smooth=0,pressure=0;
 };
 struct Field {
     float heat,density;
@@ -30,6 +31,7 @@ struct Plume {
     bool adjacent=false;
     Field grid[2][N],predicted[N],between[N];
     Point offsets[N];
+    Projection<W,H> projection;
     float source[N];
     int frame=0;
     Settings cfg{0,0,0,0,0,0,0,0,0,0,0,0,0,0};
@@ -85,6 +87,10 @@ struct Plume {
             Point eddy=(flow(q,seed,92)+flow(q,seed+2,42)*.38f)*cfg.noise;
             float rise=cfg.lift*(.63f+.88f*in[n].heat);
             offsets[n]={-(cfg.wind+eddy.x)/150,(rise-eddy.y)/150};
+        }
+        projection.apply(offsets,int(cfg.pressure));
+        for(int j=0;j<H;j++)for(int i=0;i<W;i++){
+            int n=j*W+i;
             predicted[n]=at(in,i+offsets[n].x,j+offsets[n].y);
         }
         float clock=(frame-24)/30.f;
@@ -116,7 +122,7 @@ struct Plume {
         if(frame==0||key!=seed||from.x!=a.x||from.y!=a.y||
            to.x!=b.x||to.y!=b.y||cfg.wind!=s.wind||cfg.lift!=s.lift||
            cfg.noise!=s.noise||cfg.cooling!=s.cooling||cfg.detail!=s.detail||
-           cfg.start!=s.start||cfg.stop!=s.stop||cfg.width!=s.width)reset(a,b,key,s);
+           cfg.pressure!=s.pressure||cfg.start!=s.start||cfg.stop!=s.stop||cfg.width!=s.width)reset(a,b,key,s);
         // A fractional frame needs both endpoints. Restoring a later
         // checkpoint by itself does not reconstruct the departure vectors.
         if(needNext&&frame==target+1&&adjacent)return;

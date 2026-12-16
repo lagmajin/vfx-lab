@@ -208,8 +208,8 @@ function deferPreview(){
  clearTimeout(pending);
  pending=setTimeout(()=>{pending=0;last=performance.now();draw()},100);
 }
-for(const defaults of gasDefaults)defaults.push(1);
-const gasInputs=[['発光',0,4,.1],['煙の濃さ',0,4,.1],['横風',-300,300,1],['上昇',50,400,5],['乱れ',0,300,5],['冷却',.5,6,.1],['輪郭補正',0,1,.05],['点火 (秒)',-.8,5.9,.1],['停止 (秒)',0,6,.1],['発生半径',5,85,1],['ゆらぎ',0,1.5,.05],['炎の色相',0,360,1],['煙の陰影',0,1,.05],['中間フレーム補間',0,1,1]].map(([name,min,max,step])=>{
+for(const defaults of gasDefaults)defaults.push(1,0);
+const gasInputs=[['発光',0,4,.1],['煙の濃さ',0,4,.1],['横風',-300,300,1],['上昇',50,400,5],['乱れ',0,300,5],['冷却',.5,6,.1],['輪郭補正',0,1,.05],['点火 (秒)',-.8,5.9,.1],['停止 (秒)',0,6,.1],['発生半径',5,85,1],['ゆらぎ',0,1.5,.05],['炎の色相',0,360,1],['煙の陰影',0,1,.05],['中間フレーム補間',0,1,1],['圧力補正の反復',0,32,4]].map(([name,min,max,step])=>{
  const label=document.createElement('label'),el=document.createElement('input'),out=document.createElement('output');
  Object.assign(el,{type:'range',min,max,step});
  label.append(name,out,el);gasPanel.append(label);
@@ -218,13 +218,13 @@ const gasInputs=[['発光',0,4,.1],['煙の濃さ',0,4,.1],['横風',-300,300,1]
   if(i===7&&+el.value>=+gasInputs[8].el.value)el.value=+gasInputs[8].el.value-.1;
   if(i===8&&+el.value<=+gasInputs[7].el.value)el.value=+gasInputs[7].el.value+.1;
   out.value=el.value;gasPreset.selectedIndex=4;
-  if(i>=2&&i<=9){showMarkers();deferPreview()}else draw();
+  if((i>=2&&i<=9)||i===14){showMarkers();deferPreview()}else draw();
  };
  return {el,out};
 });
 function gasValues(){return gasInputs.map(({el})=>+el.value)}
 function setGas(values){
- if(values.length===13)values=values.concat(1);
+ if(values.length===13)values=values.concat(1,0);
  const i=gasDefaults.findIndex(a=>a.every((v,k)=>v===values[k]));
  gasPreset.selectedIndex=i<0?4:i;
  gasInputs.forEach(({el,out},k)=>{el.value=values[k];out.value=el.value});
@@ -233,6 +233,7 @@ for(const [i,name] of [[0,'発光と流れ'],[7,'発生源'],[10,'描画']]){
  const title=document.createElement('h3');title.textContent=name;
  gasInputs[i].el.parentElement.before(title);
 }
+gasInputs[6].el.parentElement.after(gasInputs[14].el.parentElement);
 gasPreset.onchange=()=>{setGas(gasDefaults[gasPreset.selectedIndex]);draw()};
 const snapshot=()=>({...params,points:pts.map(p=>p.slice()),seed:+seed.value});
 let other=null,active=0;
@@ -455,7 +456,7 @@ function buildScene(i){
   setGas([3.2,1.7,12,325,230,3.2,.7,.2,.6,63,1.2,0,1]);
   params.gain=0;pts.splice(0,2,[525,485],[675,485]);t=.61;
  }else if(i===3){
-  setGas([0,2.4,34,210,130,2,.8,-.8,6,36,.8,0,1]);
+  setGas([0,2.4,34,210,130,2,.8,-.8,6,36,.8,0,1,1,0]);
   params.gain=0;pts.splice(0,2,[527,575],[625,575]);t=2.3;
  }else if(i===4)setGas(gasDefaults[0]);
  else if(i===5){
@@ -556,7 +557,8 @@ file.onchange=async()=>{
   let gas=state.gas??gasDefaults[0];
   if(Array.isArray(gas)&&gas.length===6)gas=gas.concat([0,-.8,6,30,0,0,0]);
   if(Array.isArray(gas)&&gas.length===13)gas=gas.concat(0);
-  if(!Array.isArray(gas)||gas.length!==14||gas[7]>=gas[8]||!gasInputs.every(({el},i)=>{
+  if(Array.isArray(gas)&&gas.length===14)gas=gas.concat(0);
+  if(!Array.isArray(gas)||gas.length!==15||gas[7]>=gas[8]||!gasInputs.every(({el},i)=>{
    const test=el.cloneNode();test.value=gas[i];return test.valueAsNumber===gas[i];
   }))throw Error();
   const before=recordBefore();setGas(gas);

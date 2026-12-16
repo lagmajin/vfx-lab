@@ -60,6 +60,7 @@ int main(int argc,char**){
     for(auto v:ref[12])assert(v.heat==0 && v.density==0);
     assert(ref[13][110*Plume::W+120].heat>0);
     if(argc>1){
+        s.pressure=16;check(s,a,b,42);s.pressure=0;
         for(unsigned n=0;n<12;++n){
             s.wind=n%2?300:-300;s.noise=n%3?300:0;
             s.lift=n%4?400:50;s.width=n%2?5:85;

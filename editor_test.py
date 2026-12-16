@@ -83,6 +83,7 @@ with TemporaryDirectory() as folder, sync_playwright() as pw:
             assert item['y']+item['height']+2<=sheet['height']<=4096
         assert atlas['frames'][18]['page']==1
     with page.expect_download() as download:
+        page.evaluate('()=>{buildScene(3);const a=gasValues();a[14]=16;setGas(a)}')
         page.click('#cpp')
     download.value.save_as(root/'arc_preset.hpp')
     binary=root/'render'
