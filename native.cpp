@@ -17,9 +17,9 @@ int main(int argc,char** argv){
     arc::Look look{arc_preset::hue,arc_preset::glow,arc_preset::shock};
     float seconds=arc_preset::seconds;
 #else
-    arc::Params p{206,406,866,257,1.27f,1,320,42,1};
-    arc::Look look;
-    float seconds=.41f;
+    arc::Params p{154,497,985,346,1.16f,.86f,490,42,1,.36f,-220,1.05f,3.6f,480,380};
+    arc::Look look{184,1.4f,.4f};
+    float seconds=.36f;
 #endif
     if(argc>1)seconds=std::stof(argv[1]);
     arc::Image bg(w*h);

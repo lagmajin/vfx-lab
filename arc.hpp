@@ -16,6 +16,8 @@ struct Params {
     float power=1, jitter=1, count=220;
     unsigned seed=42;
     float burst=1;
+    // Negative sweep retains the original continuous beam.
+    float sweep=-1,bend=0,ribbon=1,spread=1,gravity=300,speed=600,weave=0;
 };
 struct Random {
     unsigned state;
@@ -24,9 +26,97 @@ struct Random {
         return (state>>8)/16777216.f;
     }
 };
+inline float clamp01(float x){return x<0?0:x>1?1:x;}
+struct Point {
+    float x,y;
+    Point operator+(Point q)const{return {x+q.x,y+q.y};}
+    Point operator*(float v)const{return {x*v,y*v};}
+};
+// Periodic, piecewise parabolic wave. No math library needed in Wasm.
+inline float wave(float t){
+    float x=2*(t-unsigned(t))-1;
+    return 4*x*(1-(x<0?-x:x));
+}
+inline float phase(float seconds){return seconds-2*unsigned(seconds*.5f);}
+inline float head(float age,float sweep){
+    float t=sweep>0?clamp01(age/sweep):1;
+    return t*(2-t);
+}
+inline Point path(Params p,float t,float offset=0){
+    Point d{p.u-p.x,p.v-p.y};
+    float length=root(d.x*d.x+d.y*d.y);
+    Point normal=length>0?Point{-d.y/length,d.x/length}:Point{0,1};
+    return Point{p.x,p.y}+d*t+normal*(4*t*(1-t)*(p.bend+offset));
+}
+// A moving emitter and tapered strands share a quadratic guide.
+// Birth time, launch velocity and drag are independent of frame rate.
+template<class Emit>
+void motion(float seconds,Params p,Emit emit){
+    float age=phase(seconds);
+    unsigned base=p.seed*747796405u+unsigned(seconds*.5f)*2891336453u;
+    float tip=head(age,p.sweep);
+    float fade=clamp01(1-(age-p.sweep)/.48f);
+    if(p.ribbon>0 && fade>0 && tip>0){
+        for(int j=0;j<16;j++){
+            Random r{(base+unsigned(j)*3266489917u)|1u};
+            float offset=j? (r()-.5f)*p.jitter*115:0;
+            float width=j?.45f+2*r()*r():8;
+            float start=j?r()*.36f:0;
+            float end=tip*(j?1-.12f*r():1);
+            if(end<=start)continue;
+            Point last=path(p,start,offset);
+            float drift=(r()-.5f)*105;
+            float shift=r(),amplitude=j?.38f+r()*.82f:.48f;
+            for(int k=1;k<=80;k++){
+                float f=k/80.f,t=start+(end-start)*f;
+                float envelope=4*f*(1-f);
+                float ripple=p.weave*wave(2+t*1.32f+shift-age*.64f)*amplitude;
+                float delta=(offset+ripple+p.jitter*(age*drift+(r()-.5f)*(j?7:1)/(1+p.weave*.04f)))*clamp01(8*(tip-t));
+                if(k==1)last=path(p,start,delta);
+                Point next=path(p,t,delta);
+                float w=(.2f+width*envelope)*p.power*p.ribbon;
+                float alpha=fade*(j?.16f+.55f*envelope:1);
+                emit(Stroke{last.x,last.y,next.x,next.y,w,alpha,j?1.f:0.f});
+                last=next;
+            }
+        }
+    }
+    for(unsigned i=0;i<p.count;i++){
+        Random r{(base+unsigned(i)*2246822519u)|1u};
+        r();
+        float birth=r()*p.sweep+r()*.07f;
+        float a=age-birth,life=.35f+r()*(p.sweep==0?1.24f:.66f);
+        if(a<0||a>=life)continue;
+        float f=head(birth,p.sweep);
+        Point origin=path(p,f);
+        float dx=p.u-p.x,dy=p.v-p.y,len=root(dx*dx+dy*dy);
+        Point axis=len>0?Point{dx/len,dy/len}:Point{1,0};
+        Point side{-axis.y,axis.x};
+        float speed=p.speed*(.15f+1.5f*r()*r());
+        float lateral=(r()+r()-1)*p.spread;
+        Point v=axis*(speed*(1-p.spread*.28f*r()))+side*(speed*lateral);
+        float drag=.3f+r()*1.25f;
+        auto at=[&](float s){
+            return origin+v*(s/(1+drag*s))+Point{0,p.gravity*s*s*.5f};
+        };
+        float tail=.006f+.064f*r()*r();
+        float size=.35f+r()*r()*3.2f;
+        float energy=1-a/life;
+        float layer=r()<.16f?0.f:2.f;
+        Point last=at(a);
+        for(int j=1;j<=3;j++){
+            float delay=tail*j/3;
+            Point next=at(a>delay?a-delay:0);
+            emit(Stroke{last.x,last.y,next.x,next.y,size*p.power*(1.2f-.24f*j),
+                        energy*(1.3f-.3f*j),layer});
+            last=next;
+        }
+    }
+}
 // Evaluate any frame directly. Coordinates in 1200 x 675 design units.
 template<class Emit>
 void sample(float seconds, Params p, Emit emit){
+    if(p.sweep>=0){motion(seconds,p,emit);return;}
     float t=seconds*24;
     Random rand{(p.seed*2654435761u + unsigned(t)*2246822519u)|1u};
     auto line=[&](float x,float y,float u,float v,float w,float a,float layer){

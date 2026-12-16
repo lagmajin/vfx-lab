@@ -11,16 +11,24 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
     page = browser.new_page()
     page.set_content(Path('index.html').read_text())
     page.evaluate('pause()')
-    for seconds in (0, 0.41, 6):
+    for i,seconds in [(0,0),(0,.41),(1,.24),(2,.67),(3,.41),(0,6)]:
+        page.evaluate("(i)=>choose(i)",i)
         page.evaluate('(s)=>{t=s;draw()}', seconds)
         with page.expect_download() as download:
             page.click('#cpp')
         download.value.save_as(Path(tmp) / 'arc_preset.hpp')
         geometry = page.evaluate('''() => {
-            const n = wasm.frame(t,...pts.flat(),params.power,params.jitter,params.count,+seed.value,params.burst);
+            const n = wasm.frame(t,...pts.flat(),params.power,params.jitter,params.count,+seed.value,params.burst,...extra());
             return Array.from(new Float32Array(wasm.memory.buffer, wasm.data(), n*7));
         }''')
-        if seconds == 0.41:
+        with page.expect_download() as saved:
+            page.click('#save')
+        saved.value.save_as(Path(tmp) / 'config.json')
+        before = page.evaluate('JSON.stringify([params,pts,t])')
+        page.evaluate("i=>choose((i+1)%4)",i)
+        page.set_input_files('#file',Path(tmp) / 'config.json')
+        page.wait_for_function("s=>JSON.stringify([params,pts,t])===s",arg=before,timeout=3000)
+        if seconds > 0 and seconds < 6:
             demo = Path(tmp) / "native"
             run(["g++","-std=c++17","-DARC_PRESET","-I.","-I"+tmp,"native.cpp","-o",demo],check=True)
             ppm = check_output([demo])

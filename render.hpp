@@ -72,6 +72,8 @@ inline Image render(int w,int h,float seconds,Params p={},Look look={},Image bg=
     auto valid=[](float x,float high){return x>=0 && x<=high;};
     if(w<1||h<1||w>16384||h>16384||!valid(seconds,6)||!valid(p.x,1200)||
        !valid(p.u,1200)||!valid(p.y,675)||!valid(p.v,675)||!valid(p.count,650)||
+       !valid(p.sweep+1,2)||!valid(p.bend+420,840)||!valid(p.ribbon,2)||
+       !valid(p.spread,5)||!valid(p.gravity+1600,3200)||!valid(p.weave,260)||!valid(p.speed,1800)||
        !valid(p.power,2)||!valid(p.jitter,3)||!valid(p.burst,2)||!valid(look.hue,360)||
        !valid(look.glow,2)||!valid(look.shock,2)||(!bg.empty()&&bg.size()!=size_t(w*h)))
         throw std::invalid_argument("invalid beam frame");
@@ -97,12 +99,15 @@ inline Image render(int w,int h,float seconds,Params p={},Look look={},Image bg=
         }
     });
     Image halo;
-    if(look.glow>0){
+    if(look.glow>0 && (box.l<box.r || p.sweep>=0)){
         halo=light;
-        detail::bloom(halo,w,h,box,std::max(1,int(32*s)));
+        if(box.l<box.r)detail::bloom(halo,w,h,box,std::max(1,int(32*s)));
     }
     auto blue=detail::tint(look.hue+13);
-    float age=seconds-std::floor(seconds);
+    bool moving=p.sweep>=0;
+    float age=moving?phase(seconds):seconds-std::floor(seconds);
+    Point tip=path(p,head(age,p.sweep));
+    float event=moving?clamp01(age-p.sweep):age;
     for(int i=0;i<w*h;i++){
         Pixel e=light[i];
         if(!halo.empty()){
@@ -117,14 +122,23 @@ inline Image render(int w,int h,float seconds,Params p={},Look look={},Image bg=
                 float strength=look.glow*p.power*(1+p.burst/(1+age*12))*fade;
                 e=e+blue*((spot*spot*16+ray*1.6f)*strength);
             };
-            flare(p.x,p.y);
-            flare(p.u,p.v);
+            if(moving){
+                float pulse=clamp01(1-event*4);
+                if(pulse>0){
+                    float dx=(i%w-ox)/s-tip.x,dy=(i/w-oy)/s-tip.y;
+                    float core=1/(1+.004f*(dx*dx+dy*dy));
+                    e=e+blue*(core*core*32*pulse*look.glow*p.power);
+                }
+            }else{
+                flare(p.x,p.y);
+                flare(p.u,p.v);
+            }
         }
         auto map=[](float x){return x/(1+x);};
         Pixel layer{map(e.r),map(e.g),map(e.b),map(e.a)};
         bg[i]=layer+bg[i]*(1-layer.a);
     }
-    detail::warp(bg,w,h,ox+p.u*s,oy+p.v*s,s,seconds-std::floor(seconds),look.shock);
+    if(age>=p.sweep && event<1)detail::warp(bg,w,h,ox+p.u*s,oy+p.v*s,s,event,look.shock);
     return bg;
 }
 } // arc
