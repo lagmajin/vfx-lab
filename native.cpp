@@ -30,6 +30,10 @@ int main(int argc,char** argv){
         arc::sample(seconds,model,[&](arc::Stroke s){surface.add(s,style);});
     };
     add(p,arc_preset::firstStyle);
+#ifdef ARC_PLUME_PRESET
+    static arc::pyro::Plume plume;
+    plume.composite(surface,seconds,{p.x,p.y},{p.u,p.v},p.seed,arc_preset::gas);
+#endif
     if(arc_preset::dual)add(arc_preset::second,arc_preset::secondStyle);
     surface.resolve(arc_preset::exposure);
     if(argc>2 && std::string(argv[2])=="--rgba"){

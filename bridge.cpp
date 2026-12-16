@@ -19,3 +19,10 @@ extern "C" unsigned char* resolve(float exposure){
     surface.resolve(exposure);
     return surface.pixels;
 }
+
+#include "plume.hpp"
+static arc::pyro::Plume plume;
+extern "C" void gas(float t,float x,float y,float u,float v,unsigned key,
+                    float flame,float smoke,float wind,float lift,float noise,float cooling){
+    plume.composite(surface,t,{x,y},{u,v},key,{flame,smoke,wind,lift,noise,cooling});
+}

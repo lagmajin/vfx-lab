@@ -3,12 +3,14 @@
 *{box-sizing:border-box}body{background:#090b11;color:#e4e9f5;font:14px system-ui;margin:4vw auto;width:94%;max-width:1500px}header,footer,label,section{display:flex;align-items:center;gap:16px}header{flex-wrap:wrap;margin-bottom:26px}b{font-size:20px}em{color:#61eaff;font-style:normal}small,output,time{font:12px monospace;color:#99a8c0;letter-spacing:1px}main{display:grid;grid-template-columns:1fr 268px;background:#11151e;border:1px solid #29303f;border-radius:14px;overflow:hidden}article{min-width:0;align-self:center}canvas{display:block;width:100%;touch-action:none;cursor:crosshair}aside{padding:22px;border-left:1px solid #29303f}footer{padding:15px}button,select{color:inherit;background:#202734;border:1px solid #343d50;padding:9px 12px;border-radius:7px;cursor:pointer}button:hover{border-color:cyan}input{width:100%;margin:6px 0;accent-color:#63deff;min-width:0}label{justify-content:space-between;margin-top:12px}output{color:#81e8ff}section{margin-top:22px;justify-content:space-between}#play{background:#79e5ff;color:#091322;width:46px}header small{margin-left:auto}p{color:#95a2ba;font-size:13px}@media(max-width:850px){main{display:block}aside{border-top:1px solid #29303f}header small{display:none}}
 aside{padding:16px;max-height:700px;overflow:auto}aside input{margin:3px 0}label{margin-top:7px;font-size:12px}body{margin:2vw auto}main{background:#10131c}article{position:relative}#recipe{color:#8de6ff}
 nav{display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin:0 0 14px}nav label{margin:0;gap:6px}nav input{width:auto}nav button.selected{background:#174352;color:#96eeff;border-color:#58bdcd}nav button:disabled:not(.selected){opacity:.4}header{margin-bottom:16px}aside{max-height:735px}
+#gasPanel{display:flex;flex-wrap:wrap;align-items:center;gap:12px;background:#111621;padding:12px 16px;margin-bottom:12px;border-radius:10px}#gasPanel label{display:block;flex:1;min-width:105px;margin:0}#gasPanel output{float:right}#gasPanel input{display:block;margin:6px 0 0;accent-color:#ffac61}#gasPanel[hidden]{display:none}
 </style>
 <header><b><em>ϟ</em> Arc Studio</b><select id=recipe aria-label="プリセット"><option>01　月弧</option><option>02　火花</option><option>03　極光</option><option>04　旧ビーム</option><option>05　星渦</option><option>06　光の川</option><option>07　火の粉</option><option disabled>カスタム</option></select> <small>C++  ·  REALTIME FX</small><input hidden type=file accept=".json" id=file><button id=loadPreset>読込</button><button id=cpp>C++ 出力</button><button id=png>透過 PNG</button><button id=save>JSON 保存</button></header>
 <nav><label><input type=checkbox checked id=hdrMode>HDR 合成</label><label><input type=checkbox checked id=dual>2 層</label><button id=layerA>レイヤー A</button><button id=layerB>レイヤー B</button><label>露出<input id=exposure type=range min=.1 max=4 step=.05 value=1></label><output id=ev></output></nav>
+<div id=gasPanel><select id=gasPreset aria-label="煙と炎"><option>なし</option><option>炎と煙</option><option>煙のみ</option><option>横風</option><option disabled>調整中</option></select></div>
 <main><article><canvas id=c width=1200 height=675></canvas><footer><button id=play>Ⅱ</button><button id=reset>↺</button><input id=seek type=range min=0 max=6 step=.001><time id=stamp></time><select id=rate><option>1×</option><option>0.5×</option><option>0.1×</option></select></footer></article>
 <aside><small>01　/　EFFECT</small><div id=controls></div><section><button id=randomize>シード変更</button><output id=seed>42</output></section></aside></main>
-<p>光の両端をドラッグして位置を調整　 ·　 Space で再生／停止　 ·　 ← → で 1 フレーム移動（60 fps）</p>
+<p>A の両端をドラッグして煙と炎の発生位置を調整　 ·　 Space で再生／停止　 ·　 ← → で 1 フレーム移動（60 fps）</p>
 <script>
 const wasm=new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob('WASM_BYTES'),x=>x.charCodeAt(0)))).exports;
 const g=c.getContext('2d'), layer=document.createElement('canvas');
@@ -90,6 +92,21 @@ function background(hue){
  bg.addColorStop(0,'hsl('+hue+' 40% 8%)');bg.addColorStop(1,'#030409');
  g.fillStyle=bg;g.fillRect(0,0,1200,675);
 }
+const gasDefaults=[[0,0,0,220,120,2.5],[1.5,1,18,270,165,2.4],[0,1.9,-25,200,105,3],[1.8,.7,170,240,190,2.9]];
+const gasInputs=[['発光',0,4,.1],['煙の濃さ',0,4,.1],['横風',-300,300,1],['上昇',50,400,5],['乱れ',0,300,5],['冷却',.5,6,.1]].map(([name,min,max,step])=>{
+ const label=document.createElement('label'),el=document.createElement('input'),out=document.createElement('output');
+ Object.assign(el,{type:'range',min,max,step});
+ label.append(name,out,el);gasPanel.append(label);
+ el.oninput=()=>{out.value=el.value;gasPreset.selectedIndex=4;draw()};
+ return {el,out};
+});
+function gasValues(){return gasInputs.map(({el})=>+el.value)}
+function setGas(values){
+ const i=gasDefaults.findIndex(a=>a.every((v,k)=>v===values[k]));
+ gasPreset.selectedIndex=i<0?4:i;
+ gasInputs.forEach(({el,out},k)=>{el.value=values[k];out.value=el.value});
+}
+gasPreset.onchange=()=>{setGas(gasDefaults[gasPreset.selectedIndex]);draw()};
 const snapshot=()=>({...params,points:pts.map(p=>p.slice()),seed:+seed.value});
 let other=null,active=0;
 function restore(o){
@@ -103,11 +120,11 @@ function swap(){
 }
 function scene(){
  const current=snapshot();
- return {hdr:hdrMode.checked,dual:dual.checked,exposure:+exposure.value,active,
+ return {gas:gasValues(),hdr:hdrMode.checked,dual:dual.checked,exposure:+exposure.value,active,
          layers:active?[other,current]:[current,other],seconds:t};
 }
 function controlsState(){
- const enabled=hdrMode.checked;
+ const enabled=hdrMode.checked;gasPanel.hidden=!enabled;
  if((!enabled||!dual.checked)&&active)swap();
  dual.disabled=exposure.disabled=!enabled;
  layerA.disabled=!enabled||!active;
@@ -127,9 +144,9 @@ function hdrPixels(){
  const state=scene();
  wasm.resetLight();
  for(const p of state.layers.slice(0,state.dual?2:1)){
-  if(!p.gain)continue;
   const n=wasm.frame(t,...p.points.flat(),p.power,p.jitter,p.count,p.seed,p.burst,...extra(p));
-  wasm.accumulate(n,p.hue,p.shift,p.gain,p.glow);
+  if(p.gain)wasm.accumulate(n,p.hue,p.shift,p.gain,p.glow);
+  if(p===state.layers[0])wasm.gas(t,...p.points.flat(),p.seed,...state.gas);
  }
  const ptr=wasm.resolve(state.exposure);
  return new Uint8ClampedArray(wasm.memory.buffer,ptr,1200*675*4);
@@ -138,7 +155,7 @@ function paintLight(transparent){
  lightContext.putImageData(new ImageData(hdrPixels(),1200,675),0,0);
  g.clearRect(0,0,1200,675);
  if(!transparent)background(221);
- g.save();g.globalCompositeOperation='lighter';g.drawImage(lightCanvas,0,0);g.restore();
+ g.save();g.globalCompositeOperation=gasValues()[1]?'source-over':'lighter';g.drawImage(lightCanvas,0,0);g.restore();
 }
 function draw(transparent=false){
  if(!other)return;
@@ -252,6 +269,11 @@ file.onchange=async()=>{
      typeof state.hdr!=='boolean'||typeof state.dual!=='boolean'||check.valueAsNumber!==state.exposure||
      !Number.isFinite(state.seconds)||state.seconds<0||state.seconds>6)throw Error();
   const loaded=state.layers.map(validated);
+  const gas=state.gas??gasDefaults[0];
+  if(!Array.isArray(gas)||gas.length!==6||!gasInputs.every(({el},i)=>{
+   const test=el.cloneNode();test.value=gas[i];return test.valueAsNumber===gas[i];
+  }))throw Error();
+  setGas(gas);
   pause();t=state.seconds;active=state.active;
   other=loaded[1-active];restore(loaded[active]);
   hdrMode.checked=state.hdr;dual.checked=state.dual;exposure.value=state.exposure;
@@ -265,9 +287,11 @@ cpp.onclick=()=>{
  const model=p=>'{'+fields([...p.points.flat(),p.power,p.jitter,p.count])+', '+p.seed+'u, '+fields([p.burst,...extra(p)])+'}';
  const style=p=>'{'+fields([p.hue,p.shift,p.gain,p.glow])+'}';
  download('arc_preset.hpp',`#pragma once
-#include "hdr.hpp"
+#include "plume.hpp"
+#define ARC_PLUME_PRESET 1
 #define ARC_HDR_PRESET ${state.hdr?1:0}
 namespace arc_preset {
+inline constexpr arc::pyro::Settings gas{${fields(state.gas)}};
 inline constexpr arc::Params params${model(a)}, second${model(b)};
 inline constexpr arc::hdr::Style firstStyle${style(a)}, secondStyle${style(b)};
 inline constexpr bool dual = ${state.dual};
@@ -280,7 +304,11 @@ inline constexpr float glow = float(${a.glow});
 `);
 };
 function tick(now){if(running){t=(t+(now-last)*.001*parseFloat(rate.value))%6;draw()}last=now;requestAnimationFrame(tick)}
-choose(5);params.count=290;params.gain=.8;params.hue=48;params.shift=-47;params.curl=290;params.gravity=-100;params.trail=1.4;seed.value=87;
+setGas(gasDefaults[1]);
+choose(6);params.count=175;params.gain=.9;params.hue=47;params.shift=-42;params.trail=.85;params.gravity=-640;
+pts.splice(0,2,[417,548],[765,551]);seed.value=87;
 other=snapshot();seed.value=42;
-recipe.selectedIndex=5;choose(5);controlsState();requestAnimationFrame(tick)
+recipe.selectedIndex=6;choose(6);params.count=70;params.gain=.45;params.trail=.65;
+pts.splice(0,2,[428,557],[749,557]);
+controlsState();requestAnimationFrame(tick)
 </script></html>

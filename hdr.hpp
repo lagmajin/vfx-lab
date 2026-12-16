@@ -31,8 +31,10 @@ inline float tone(float x){return x/(1+x);}
 struct Surface {
     static constexpr int W=1200,H=675,S=4,B=W/S,D=(H+S-1)/S;
     RGB raw[W*H],small[B*D],tmp[B*D];
+    float opacity[W*H];
     unsigned char pixels[W*H*4];
     void clear(){
+        for(auto& a:opacity)a=0;
         for(auto& p:raw)p={};
         for(auto& p:small)p={};
     }
@@ -81,7 +83,7 @@ struct Surface {
             RGB e=(raw[i]+halo*.32f)*exposure;
             auto encode=[](float v){float t=tone(v);return .65f*root(t)+.35f*t;};
             float r=encode(e.r),g=encode(e.g),b=encode(e.b);
-            float a=maxf(r,maxf(g,b));
+            float a=maxf(opacity[i],maxf(r,maxf(g,b)));
             float k=a>0?255/a:0;
             pixels[i*4]=static_cast<unsigned char>(r*k+.5f);
             pixels[i*4+1]=static_cast<unsigned char>(g*k+.5f);
