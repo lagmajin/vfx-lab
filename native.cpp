@@ -1,0 +1,34 @@
+#include "render.hpp"
+#include <iostream>
+#ifdef ARC_PRESET
+#include "arc_preset.hpp"
+#endif
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
+int main(int argc,char** argv){
+#ifdef _WIN32
+    _setmode(_fileno(stdout),_O_BINARY);
+#endif
+    constexpr int w=1200,h=675;
+#ifdef ARC_PRESET
+    auto p=arc_preset::params;
+    arc::Look look{arc_preset::hue,arc_preset::glow,arc_preset::shock};
+    float seconds=arc_preset::seconds;
+#else
+    arc::Params p{206,406,866,257,1.27f,1,320,42,1};
+    arc::Look look;
+    float seconds=.41f;
+#endif
+    if(argc>1)seconds=std::stof(argv[1]);
+    arc::Image bg(w*h);
+    for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+        float grid=(x%50==0 || y%50==0)?.012f:0;
+        bg[y*w+x]={.002f+grid,.005f+grid,.016f+grid,1};
+    }
+    auto image=arc::render(w,h,seconds,p,look,std::move(bg));
+    std::cout<<"P6\n"<<w<<" "<<h<<"\n255\n";
+    for(auto c:image)for(float v:{c.r,c.g,c.b})
+        std::cout.put(char(std::lround(255*std::pow(std::min(v,1.f),1/2.2f))));
+}

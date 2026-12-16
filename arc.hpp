@@ -1,5 +1,15 @@
 #pragma once
+#ifndef __wasm__
+#include <cmath>
+#endif
 namespace arc {
+inline float root(float x){
+#ifdef __wasm__
+    return __builtin_sqrtf(x);
+#else
+    return std::sqrt(x);
+#endif
+}
 struct Stroke { float x,y,u,v,width,alpha,layer; };
 struct Params {
     float x=200,y=420,u=960,v=246;
@@ -30,7 +40,7 @@ void sample(float seconds, Params p, Emit emit){
     for(int j=0;j<7;j++){
         float x=p.x,y=p.y,offset=0;
         float dx=p.u-p.x, dy=p.v-p.y;
-        float inv=1/__builtin_sqrtf(dx*dx+dy*dy+.001f);
+        float inv=1/root(dx*dx+dy*dy+.001f);
         for(int i=1;i<=48;i++){
             float f=i/48.f;
             offset=.78f*offset+(rand()-.5f)*(12+j*6)*p.jitter;
@@ -57,7 +67,7 @@ void sample(float seconds, Params p, Emit emit){
         r();
         float x,y,d;
         do {x=2*r()-1; y=2*r()-1; d=x*x+y*y;} while(d>=1);
-        float scale=2*__builtin_sqrtf(1-d);
+        float scale=2*root(1-d);
         float velocity=(540+180*r())*scale;
         float depth=1-2*d;
         float tail=agePulse-(.012f+.045f*r());

@@ -20,6 +20,11 @@ with TemporaryDirectory() as tmp, sync_playwright() as pw:
             const n = wasm.frame(t,...pts.flat(),params.power,params.jitter,params.count,+seed.value,params.burst);
             return Array.from(new Float32Array(wasm.memory.buffer, wasm.data(), n*7));
         }''')
+        if seconds == 0.41:
+            demo = Path(tmp) / "native"
+            run(["g++","-std=c++17","-DARC_PRESET","-I.","-I"+tmp,"native.cpp","-o",demo],check=True)
+            ppm = check_output([demo])
+            assert ppm.startswith(b"P6\n1200 675\n255\n") and len(ppm)==1200*675*3+16
         exe = Path(tmp) / 'sample'
         run(['g++','-std=c++17','-ffp-contract=off','-I.', '-I'+tmp,'-x','c++','-','-o',exe],
             input=b"""

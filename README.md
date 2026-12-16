@@ -52,4 +52,36 @@ Chromium、Python Playwright、g++ のある Linux で python3 verify.py を実�
 
 - [球面投影のノート](https://github.com/lagmajin/rendering-notes/blob/main/optics/firework-shell.md) に基づき、単位円内の一様乱数を球面へ変換する。g++ -std=c++17 shell_test.cpp -o /tmp/shell-test && /tmp/shell-test で分布を確認できる。
 - [衝撃波のノート](https://github.com/lagmajin/rendering-notes/blob/main/optics/blast-ring.md) の位相勾配を合成後の画面に適用する。C++ 側では描画後に別テクスチャから読み出す。秒の小数部を a、着弾点からの距離を r として u=(r−30−440a)/15。半径方向の読み出し位置を 26 × shock × (1−a)² × u × exp(−u²) px ずらす。中心は変更しない。Web 版は最近傍補間。最大変位が半画素に満たないとき処理を省く。
-- 線分以外の光輪、レンズフレア、背景、画面の歪みは template.html の描画例を参照。C++ ヘッダーは計算と設定を提供する。
+- 線分以外の光輪、レンズフレア、背景、画面の歪みは template.html の描画例を参照。arc.hpp は計算、render.hpp は独立した CPU 描画を提供する。
+
+## C++17 単体レンダラー
+
+標準ライブラリだけで動作。ブラウザや外部アプリは不要。下の例は Bash 用。引数は 0〜6 秒。
+
+```sh
+g++ -std=c++17 -O3 native.cpp -o native
+./native 0.41 > frame.ppm
+# ブラウザの「C++ 出力」で保存した arc_preset.hpp を同じディレクトリに置いた場合
+g++ -std=c++17 -O3 -DARC_PRESET native.cpp -o preset
+./preset > preset.ppm
+```
+
+`arc::render(width,height,seconds,params,look)` は透明背景の乗算済み RGBA float 配列を行優先で返す。第6引数に同サイズの背景配列を渡すと、その背景にも屈折がかかる。座標は中央フィット。native.cpp の格子と表示用ガンマ補正はデモ専用。Web 版と線分は共通で、CPU 版は有限幅のグロー、チャンネル別 x/(1+x)、乗算済みアルファの双線形補間を使う。装飾リングと浮遊粒子は Web 版のみ。両者の最終画素は異なる。
+
+### ぼかし範囲の比較
+
+[ぼかしの参照範囲](https://github.com/lagmajin/rendering-notes/blob/main/image-processing/blur-bounds.md) を参考に、横と縦の各パスで矩形を更新。境界はゼロ埋め。512×256 の画像に 128×64 の矩形を置き、距離 1, 2, 4, 8, 16 で各方向に重み 1/4, 1/2, 1/4 のフィルターを適用した。
+
+| 矩形左端 | 評価した画素の延べ数 | 全画面との差 |
+|---|---:|---:|
+| 0 | 114,142 | 0 |
+| 192 | 125,116 | 0 |
+| 384 | 114,142 | 0 |
+
+全画面は 1,310,720。比較対象はぼかしのみ。処理時間やフレーム全体の短縮率ではない。火花が散らばると矩形が広くなり、削減幅は小さくなる。
+
+```sh
+g++ -std=c++17 -O2 render_test.cpp -o render_test && ./render_test
+```
+
+render_test.cpp は上記の比較、端点が重なる場合の透明度、衝撃波の内外の変位方向、不正な背景サイズも検査する。
