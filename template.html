@@ -576,7 +576,7 @@ cpp.onclick=()=>{
  const model=p=>'{'+fields([...p.points.flat(),p.power,p.jitter,p.count])+', '+p.seed+'u, '+fields([p.burst,...extra(p)])+'}';
  const style=p=>'{'+fields([p.hue,p.shift,p.gain,p.glow])+'}';
  download('arc_preset.hpp',`#pragma once
-#include "plume.hpp"
+#include "scene.hpp"
 #define ARC_PLUME_PRESET 1
 #define ARC_TIMED_LAYERS 1
 #define ARC_HDR_PRESET ${state.hdr?1:0}
@@ -591,6 +591,9 @@ inline constexpr float seconds = float(${t});
 inline constexpr float shock = float(${a.shock});
 inline constexpr float hue = float(${a.hue});
 inline constexpr float glow = float(${a.glow});
+#if ARC_HDR_PRESET
+inline constexpr arc::Scene scene{{params,firstStyle,firstTime},{second,secondStyle,secondTime},gas,dual,exposure};
+#endif
 }
 `);
 };

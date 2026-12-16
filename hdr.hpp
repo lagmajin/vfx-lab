@@ -80,7 +80,8 @@ struct Surface {
             small[i]=p;
         }
     }
-    void resolve(float exposure){
+    template<class Write>
+    void linear(Write write){
         for(int d=1;d<=4;d*=2){blur(d);blur(d);}
         for(int y=0;y<H;y++)for(int x=0;x<W;x++){
             int i=y*W+x;
@@ -89,16 +90,21 @@ struct Surface {
             float fx=u-int(u),fy=v-int(v);
             RGB halo=(small[j]*(1-fx)+small[j+ox]*fx)*(1-fy)
                     +(small[j+oy]*(1-fx)+small[j+oy+ox]*fx)*fy;
-            RGB e=(raw[i]+halo*.32f)*exposure;
+            write(i,raw[i]+halo*.32f,opacity[i]);
+        }
+    }
+    void resolve(float exposure){
+        linear([&](int i,RGB light,float alpha){
+            RGB e=light*exposure;
             auto encode=[](float v){float t=tone(v);return .65f*root(t)+.35f*t;};
             float r=encode(e.r),g=encode(e.g),b=encode(e.b);
-            float a=maxf(opacity[i],maxf(r,maxf(g,b)));
+            float a=maxf(alpha,maxf(r,maxf(g,b)));
             float k=a>0?255/a:0;
             pixels[i*4]=static_cast<unsigned char>(r*k+.5f);
             pixels[i*4+1]=static_cast<unsigned char>(g*k+.5f);
             pixels[i*4+2]=static_cast<unsigned char>(b*k+.5f);
             pixels[i*4+3]=static_cast<unsigned char>(a*255+.5f);
-        }
+        });
     }
 };
 } // namespace arc::hdr

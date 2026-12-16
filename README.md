@@ -59,7 +59,7 @@ g++ -std=c++17 -O2 -ffp-contract=off plume_test.cpp -o /tmp/plume_test
 - 「寿命による色相差」は粒子の誕生から消滅までの変化量（±180°）。年齢比 t を t²(3−2t) で補間する。発生直後に白を混ぜる。光跡本体の年齢は 0。
 - 各層の光を float RGB に加算し、縦横 1/4 解像度の発光をぼかして戻す。露出を掛けた後で [Reinhard 基本形](https://github.com/lagmajin/rendering-notes/blob/main/color/reinhard.md) を各チャンネルに一度だけ適用する。発光のための演出用 RGB で測光値ではない。
 - 内部 HDR 計算と最終出力は別。出力は 1200×675 の 8 bit RGBA。表示用に 0.65√T + 0.35T を用い、最大チャンネルと煙の不透明度の大きい方をアルファにして RGB を割る。透過素材は黒背景での発光を再現するための近似。Web の背景と操作マーカーは含まない。
-- JSON は layers 配列と全体設定を保存する。旧 JSON は従来モードで開く。C++ 出力には arc.hpp、hdr.hpp、plume.hpp、projection.hpp が必要。Stroke は age を末尾に加えた float 8 個。従来のバイナリを使う場合は再コンパイルする。
+- JSON は layers 配列と全体設定を保存する。旧 JSON は従来モードで開く。C++ 出力には arc.hpp、hdr.hpp、plume.hpp、projection.hpp、scene.hpp が必要。Stroke は age を末尾に加えた float 8 個。従来のバイナリを使う場合は再コンパイルする。
 
 HDR をオンにして出力した arc_preset.hpp を置き、次のコマンドで背景なしの RGBA を取得する。Surface は約 17 MB、Plume は約 1.5 MB あるのでヒープまたは静的領域に置き、各フレームで clear → add (A) → Plume::composite → add (B) → resolve の順に使う。
 
@@ -111,7 +111,7 @@ layer 0 は中心線、1 は電光、2 は連続火花、3 は球殻の火花。
 
 ## 調整した値をアプリに反映する
 
-停止して「C++ 出力」を押し、ダウンロードした arc_preset.hpp と arc.hpp、hdr.hpp をインクルードパスに置く。
+全層の再生と背景合成は [C++17 組み込み手順](INTEGRATION.md) を参照。以下は粒子 A だけを自前で描く場合の例。
 
 ```cpp
 #include "arc_preset.hpp"

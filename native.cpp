@@ -3,6 +3,7 @@
 #include <string>
 #ifdef ARC_PRESET
 #include "arc_preset.hpp"
+#include "scene.hpp"
 #endif
 #ifdef _WIN32
 #include <fcntl.h>
@@ -39,38 +40,29 @@ int main(int argc,char** argv) try {
     double fps=argc==5?number(argv[4]):30;
     if(count<1||count>360||count!=std::floor(count)||fps<1||fps>60||
        start+(count-1)/fps>6)return 2;
-    static arc::hdr::Surface surface;
-#ifdef ARC_PLUME_PRESET
-    static arc::pyro::Plume plume;
-#endif
-    for(int i=0;i<int(count);i++){
-        seconds=float(start+i/fps);
-        surface.clear();
-        auto add=[&](arc::Params model,arc::hdr::Style style,arc::hdr::Timing timing){
-            style.gain*=timing.weight(seconds);
-            if(style.gain>0)
-                arc::sample(seconds-timing.start,model,[&](arc::Stroke s){surface.add(s,style);});
-        };
+    static arc::Player player;
+    arc::Scene scene{{p,arc_preset::firstStyle,{}},{arc_preset::second,arc_preset::secondStyle,{}},
+                     {},arc_preset::dual,arc_preset::exposure};
 #ifdef ARC_TIMED_LAYERS
-        auto first=arc_preset::firstTime,second=arc_preset::secondTime;
-#else
-        arc::hdr::Timing first{},second{};
+    scene.rear.timing=arc_preset::firstTime;
+    scene.front.timing=arc_preset::secondTime;
 #endif
-        add(p,arc_preset::firstStyle,first);
 #ifdef ARC_PLUME_PRESET
-        plume.composite(surface,seconds,{p.x,p.y},{p.u,p.v},p.seed,arc_preset::gas);
+    scene.gas=arc_preset::gas;
 #endif
-        if(arc_preset::dual)add(arc_preset::second,arc_preset::secondStyle,second);
-        surface.resolve(arc_preset::exposure);
+    const unsigned char* pixels=nullptr;
+    for(int i=0;i<int(count);i++){
+        pixels=player.rgba(scene,float(start+i/fps));
+        if(!pixels)return 2;
         if(rgba){
-            std::cout.write(reinterpret_cast<const char*>(surface.pixels),sizeof(surface.pixels));
+            std::cout.write(reinterpret_cast<const char*>(pixels),w*h*4);
             if(!std::cout)return 1;
         }
     }
     if(rgba)return 0;
     std::cout<<"P6\n"<<w<<" "<<h<<"\n255\n";
     for(int i=0;i<4*w*h;i+=4){
-        for(int j=0;j<3;j++)std::cout.put(char((surface.pixels[i+j]*surface.pixels[i+3]+127)/255));
+        for(int j=0;j<3;j++)std::cout.put(char((pixels[i+j]*pixels[i+3]+127)/255));
     }
     return 0;
 #endif
