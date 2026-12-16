@@ -1,0 +1,162 @@
+<!doctype html><html lang="ja"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Arc Studio</title>
+<style>
+*{box-sizing:border-box}body{background:#090b11;color:#e4e9f5;font:14px system-ui;margin:4vw auto;width:94%;max-width:1500px}header,footer,label,section{display:flex;align-items:center;gap:16px}header{flex-wrap:wrap;margin-bottom:26px}b{font-size:20px}em{color:#61eaff;font-style:normal}small,output,time{font:12px monospace;color:#99a8c0;letter-spacing:1px}main{display:grid;grid-template-columns:1fr 268px;background:#11151e;border:1px solid #29303f;border-radius:14px;overflow:hidden}article{min-width:0;align-self:center}canvas{display:block;width:100%;touch-action:none;cursor:crosshair}aside{padding:22px;border-left:1px solid #29303f}footer{padding:15px}button,select{color:inherit;background:#202734;border:1px solid #343d50;padding:9px 12px;border-radius:7px;cursor:pointer}button:hover{border-color:cyan}input{width:100%;margin:6px 0;accent-color:#63deff;min-width:0}label{justify-content:space-between;margin-top:12px}output{color:#81e8ff}section{margin-top:22px;justify-content:space-between}#play{background:#79e5ff;color:#091322;width:46px}header small{margin-left:auto}p{color:#95a2ba;font-size:13px}@media(max-width:850px){main{display:block}aside{border-top:1px solid #29303f}header small{display:none}}
+</style>
+<header><b><em>ϟ</em> Arc Studio</b> /  Plasma Beam <small>C++  ·  REALTIME FX</small><input hidden type=file accept=".json" id=file><button id=loadPreset>読込</button><button id=cpp>C++ 出力</button><button id=save>JSON 保存</button></header>
+<main><article><canvas id=c width=1200 height=675></canvas><footer><button id=play>Ⅱ</button><button id=reset>↺</button><input id=seek type=range min=0 max=6 step=.001><time id=stamp></time><select id=rate><option>1×</option><option>0.5×</option><option>0.1×</option></select></footer></article>
+<aside><small>01　/　EFFECT</small><div id=controls></div><section><button id=randomize>シード変更</button><output id=seed>42</output></section></aside></main>
+<p>光の両端をドラッグして位置を調整　 ·　 Space で再生／停止　 ·　 ← → で 1 フレーム移動（60 fps）</p>
+<script>
+const wasm=new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob('WASM_BYTES'),x=>x.charCodeAt(0)))).exports;
+const g=c.getContext('2d'), layer=document.createElement('canvas');
+layer.width=1200;layer.height=675;
+const h=layer.getContext('2d'),pts=[[206,406],[866,257]],params={};
+let t=.36,running=true,last=performance.now(),drag;
+for(const [key,title,value,max,step] of [['power','発光強度',1.27,2,.01],['jitter','電光の振れ幅',1,3,.01],['count','火花の数',320,650,1],['burst','球殻の火花',1,2,.01],['shock','衝撃波の歪み',1,2,.01],['glow','グロー',1,2,.01],['hue','色相',196,360,1]]){
+ const label=document.createElement('label'),input=document.createElement('input'),out=document.createElement('output');
+ input.id=key;label.htmlFor=key;label.append(title,out);controls.append(label,input);
+ Object.assign(input,{type:'range',min:key==='power'?.1:0,max,step,value});
+ input.oninput=()=>{params[key]=+input.value;out.value=input.value;draw()};params[key]=value;out.value=value;
+}
+// Sample the undistorted image on either side of a Gaussian phase ridge.
+function refract(x,y,R,strength){
+ const w=15, extent=R+3*w;
+ const left=Math.max(0,Math.floor(x-extent)), top=Math.max(0,Math.floor(y-extent));
+ const W=Math.min(1200-left,Math.ceil(x+extent)-left);
+ const H=Math.min(675-top,Math.ceil(y+extent)-top);
+ const src=g.getImageData(left,top,W,H),dst=new ImageData(new Uint8ClampedArray(src.data),W,H);
+ const pixels=new Uint32Array(src.data.buffer),out=new Uint32Array(dst.data.buffer);
+ for(let j=0;j<H;j++){
+  const dy=j+top-y;
+  for(let i=0;i<W;i++){
+   const dx=i+left-x,d2=dx*dx+dy*dy;
+   if(d2>extent*extent||d2<Math.max(0,R-3*w)**2||d2===0)continue;
+   const r=Math.sqrt(d2),u=(r-R)/w,k=strength*u*Math.exp(-u*u)/r;
+   const U=Math.min(W-1,Math.max(0,Math.round(i+k*dx)));
+   const V=Math.min(H-1,Math.max(0,Math.round(j+k*dy)));
+   out[j*W+i]=pixels[V*W+U];
+  }
+ }
+ g.putImageData(dst,left,top);
+}
+function stage(hue){
+ const bg=g.createLinearGradient(0,0,0,675);
+ for(const [p,l] of [[0,3],[.62,11],[.63,6],[1,2]])bg.addColorStop(p,`hsl(${hue+29} 58% ${l}%)`);
+ g.fillStyle=bg;g.fillRect(0,0,1200,675);
+ g.beginPath();
+ for(let i=-20;i<=20;i++){
+  g.moveTo(600+i*18,425);g.lineTo(600+i*178,675);
+ }
+ for(let y=428;y<675;y+=(y-420)*.36){g.moveTo(0,y);g.lineTo(1200,y)}
+ g.strokeStyle=`hsla(${hue} 80% 68% / .13)`;g.stroke();
+ for(let i=1;i<=340;i++){
+  let x=(i*499.16)%1200,y=(i*319.73+28*Math.sin(i+t*.65))%675;
+  g.fillStyle=`hsla(${hue} 90% 81% / ${.23+.22*Math.sin(i*31+t*2)})`;
+  g.fillRect(x,y,i%3+.4,i%3+.4);
+ }
+}
+function draw(){
+ const {power,jitter,count,glow,hue}=params;
+ const n=wasm.frame(t,...pts.flat(),power,jitter,count,+seed.value,params.burst);
+ const a=new Float32Array(wasm.memory.buffer,wasm.data(),7*n);
+ const age=t%1,flash=params.burst/(1+12*age);
+ stage(hue);
+ h.clearRect(0,0,1200,675);h.globalCompositeOperation='lighter';h.lineCap='round';
+ for(let pass of [1,0])for(let i=0;i<a.length;i+=7){
+ let k=a[i+6];h.globalAlpha=a[i+5]*(pass?.24*glow:1);
+ h.strokeStyle=k===3?'hsl('+(hue+194)+' 100% '+(pass?56:83)+'%)':'hsl('+(hue+(k===1?44:k===2?12:0))+' 100% '+(pass?52:k===0?98:k===1?73:81)+'%)';
+ h.lineWidth=a[i+4]*(pass?(k===0?5:3.4):1);h.beginPath();h.moveTo(a[i],a[i+1]);h.lineTo(a[i+2],a[i+3]);h.stroke();
+ }
+ h.globalAlpha=1;
+ pts.forEach(([x,y],i)=>{
+ let r=(i?165:106)*power*(1+.48*flash)*(.98+.06*Math.sin(t*47)),gr=h.createRadialGradient(x,y,0,x,y,r);
+ gr.addColorStop(0,'white');gr.addColorStop(.08,'hsl('+hue+' 100% 76%)');gr.addColorStop(.26,'hsla('+hue+' 100% 50% / .55)');gr.addColorStop(1,'hsla('+(hue+48)+' 100% 50% / 0)');
+ h.fillStyle=gr;h.fillRect(x-r,y-r,r*2,r*2);
+ h.save();h.translate(x,y);h.scale(2.8,.032);
+ const flare=h.createRadialGradient(0,0,0,0,0,r);
+ flare.addColorStop(0,'white');flare.addColorStop(.25,`hsla(${hue} 100% 60% / .52)`);flare.addColorStop(1,'transparent');
+ h.fillStyle=flare;h.fillRect(-r,-r,r*2,r*2);h.restore();
+ h.save();h.translate(x,y);h.rotate(i?-.42:.19);h.scale(i?1:.39,1);
+ for(let j=0;j<3;j++){
+  const radius=(i?46:39)+j*12+age*23;
+  h.lineWidth=j===0?2.6:1;
+  h.strokeStyle=`hsla(${hue+j*18} 100% 76% / ${(1-age)*.8})`;
+  for(let q=0;q<7;q++){
+   const angle=q*Math.PI*2/7+(j%2?1:-1)*t*2.5;
+   h.beginPath();h.arc(0,0,radius,angle,angle+.18+.45*Math.abs(Math.sin(q+j)));h.stroke();
+  }
+ }
+ h.restore();
+ });
+ g.save();g.globalCompositeOperation='lighter';
+ for(let blur of [28,6,0]){g.filter=blur?'blur('+blur+'px)':'none';g.globalAlpha=blur?glow*.5:1;g.drawImage(layer,0,0)}
+ g.restore();
+ const strength=26*params.shock*(1-age)**2;
+ if(strength>1.17)refract(...pts[1],30+440*age,strength);
+ seek.value=t;stamp.textContent=t.toFixed(3)+'s';
+}
+function pause(){running=false;play.textContent='▶'}
+play.onclick=()=>{if(running)pause();else{running=true;play.textContent='Ⅱ'}};
+reset.onclick=()=>{t=0;draw()};
+seek.oninput=()=>{pause();t=+seek.value;draw()};
+randomize.onclick=()=>{seed.value=Math.floor(Math.random()*999999);draw()};
+function point(e){let b=c.getBoundingClientRect();return [(e.clientX-b.left)*1200/b.width,(e.clientY-b.top)*675/b.height]}
+c.onpointerdown=e=>{let [x,y]=point(e);drag=pts.find(([u,v])=>Math.hypot(x-u,y-v)<65);if(drag)c.setPointerCapture(e.pointerId)};
+c.onpointermove=e=>{if(drag){let [x,y]=point(e);drag[0]=Math.max(0,Math.min(1200,x));drag[1]=Math.max(0,Math.min(675,y));draw()}};
+c.onlostpointercapture=()=>drag=null;
+onkeydown=e=>{if(e.code==='Space'){e.preventDefault();play.click()}else if(['ArrowLeft','ArrowRight'].includes(e.code)&&e.target.tagName!=='INPUT'){pause();t=Math.max(0,Math.min(6,t+(e.code==='ArrowLeft'?-1:1)/60));draw()}};
+function download(name, text){
+ const link=document.createElement('a');
+ link.href=URL.createObjectURL(new Blob([text]));
+ link.download=name;
+ link.click();
+ setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+}
+save.onclick=()=>download('arc.json',JSON.stringify({points:pts,...params,seed:+seed.value,seconds:t},null,2));
+loadPreset.onclick=()=>file.click();
+file.onchange=async()=>{
+ const selected=file.files[0];
+ if(!selected)return;
+ file.value='';
+ try{
+  if(selected.size>16384)throw Error();
+  const obj={burst:0,shock:0,...JSON.parse(await selected.text())};
+  const valid=(v,max)=>Number.isFinite(v)&&v>=0&&v<=max;
+  if(!Array.isArray(obj.points)||obj.points.length!==2||
+     !obj.points.every(p=>Array.isArray(p)&&p.length===2&&valid(p[0],1200)&&valid(p[1],675))||
+     !Number.isInteger(obj.seed)||!valid(obj.seed,4294967295)||!valid(obj.seconds,6))throw Error();
+  const inputs=Array.from(controls.querySelectorAll('input'));
+  for(const input of inputs){
+   const test=input.cloneNode();
+   test.value=obj[input.id];
+   if(test.valueAsNumber!==obj[input.id])throw Error();
+  }
+  pause();
+  t=obj.seconds;
+  seed.value=obj.seed;
+  pts.splice(0,2,...obj.points);
+  for(const input of inputs){
+   params[input.id]=obj[input.id];
+   input.value=obj[input.id];
+   input.previousElementSibling.querySelector('output').value=input.value;
+  }
+  draw();
+ }catch{alert('Arc Studio の設定ファイルを選択してください。')}
+};
+cpp.onclick=()=>{
+ const {power,jitter,count,hue,glow}=params;
+ const fields=[...pts.flat(),power,jitter,count].map(v=>'float('+v+')').join(', ');
+ download('arc_preset.hpp',`#pragma once
+#include "arc.hpp"
+namespace arc_preset {
+inline constexpr arc::Params params{${fields}, ${+seed.value}u, float(${params.burst})};
+inline constexpr float seconds = float(${t});
+inline constexpr float shock = float(${params.shock});
+inline constexpr float hue = float(${hue});
+inline constexpr float glow = float(${glow});
+}
+`);
+};
+function tick(now){if(running){t=(t+(now-last)*.001*parseFloat(rate.value))%6;draw()}last=now;requestAnimationFrame(tick)}
+draw();requestAnimationFrame(tick)
+</script></html>
