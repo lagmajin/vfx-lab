@@ -4,7 +4,7 @@ namespace arc::pyro {
 struct Settings {
     float flame=0,smoke=0,wind=0,lift=220,noise=120,cooling=2.5f;
     float detail=0,start=-.8f,stop=6,width=30;
-    float grain=0,hue=0,shade=0;
+    float grain=0,hue=0,shade=0,smooth=0;
 };
 struct Field {
     float heat,density;
@@ -27,16 +27,17 @@ struct Plume {
     Cache* cache=nullptr;
     int saved=0;
     unsigned steps=0;
-    Field grid[2][N],predicted[N];
+    bool adjacent=false;
+    Field grid[2][N],predicted[N],between[N];
     Point offsets[N];
     float source[N];
     int frame=0;
-    Settings cfg{0,0,0,0,0,0,0,0,0,0,0,0,0};
+    Settings cfg{0,0,0,0,0,0,0,0,0,0,0,0,0,0};
     Point from{},to{};
     unsigned seed=0;
 
     void reset(Point a,Point b,unsigned key,Settings s){
-        from=a;to=b;seed=key;cfg=s;frame=0;saved=0;
+        from=a;to=b;seed=key;cfg=s;frame=0;saved=0;adjacent=false;
         Point d{b.x-a.x,b.y-a.y};
         float inv=1/(d.x*d.x+d.y*d.y+.001f);
         for(int j=0;j<H;j++)for(int i=0;i<W;i++){
@@ -102,6 +103,7 @@ struct Plume {
             out[n].heat=hdr::minf(1.6f,p.heat/(1+cfg.cooling/30)+.63f*fuel);
             out[n].density=hdr::minf(2.f,p.density*.981f+.13f*fuel+.015f*p.heat);
         }
+        adjacent=true;
         ++frame;
         ++steps;
         if(cache && frame>=24 && (frame-24)%stride==0 && (frame-24)/stride==saved && saved<slots){
@@ -109,30 +111,54 @@ struct Plume {
             ++saved;
         }
     }
-    void seek(float seconds,Point a,Point b,unsigned key,Settings s){
+    void seek(float seconds,Point a,Point b,unsigned key,Settings s,bool needNext=false){
         int target=24+int(seconds*30+.00001f);
         if(frame==0||key!=seed||from.x!=a.x||from.y!=a.y||
            to.x!=b.x||to.y!=b.y||cfg.wind!=s.wind||cfg.lift!=s.lift||
            cfg.noise!=s.noise||cfg.cooling!=s.cooling||cfg.detail!=s.detail||
            cfg.start!=s.start||cfg.stop!=s.stop||cfg.width!=s.width)reset(a,b,key,s);
+        // A fractional frame needs both endpoints. Restoring a later
+        // checkpoint by itself does not reconstruct the departure vectors.
+        if(needNext&&frame==target+1&&adjacent)return;
         int index=(target-24)/stride;
         if(cache && saved && index>=0){
             if(index>=saved)index=saved-1;
             int stored=24+index*stride;
             if(frame>target || stored>frame){
-                frame=stored;
+                frame=stored;adjacent=false;
                 for(int n=0;n<N;n++)grid[frame&1][n]=cache->states[index][n];
             }
         }
         if(frame>target)reset(a,b,key,s);
         while(frame<target)step();
+        if(needNext)step();
+    }
+    static Field blend(const Field* left,const Field* right,Point d,int i,int j,float f){
+        int n=j*W+i;
+        Field linear=left[n]*(1-f)+right[n]*f;
+        float forward=at(left,i+d.x*f,j+d.y*f).density;
+        float backward=at(right,i-d.x*(1-f),j-d.y*(1-f)).density;
+        float transported=forward*(1-f)+backward*f;
+        return {linear.heat,.5f*(linear.density+transported)};
+    }
+    const Field* sampleTime(float seconds,Point a,Point b,unsigned key,Settings s){
+        float frames=seconds*30;
+        float f=frames-int(frames+.00001f);
+        bool partial=s.smooth>0&&f>.00001f;
+        seek(seconds,a,b,key,s,partial);
+        if(!partial)return grid[frame&1];
+        auto left=grid[1-(frame&1)],right=grid[frame&1];
+        for(int j=0;j<H;j++)for(int i=0;i<W;i++){
+            int n=j*W+i;
+            between[n]=blend(left,right,offsets[n],i,j,f);
+        }
+        return between;
     }
     // Display-only offsets scroll in the wind. They never feed back into transport.
-    Field visual(const Field* p,float x,float y,Settings s)const{
+    Field visual(const Field* p,float x,float y,Settings s,float t)const{
         float u=(x-2)*.2f,v=(y-2)*.2f;
         Field base=at(p,u,v);
         if(s.grain==0 || base.density+base.heat<.0001f)return base;
-        float t=frame/30.f;
         Point q{x-t*s.wind*.54f,y+t*s.lift*.72f};
         Point bend=flow(q,seed+147,52);
         Point ripple=flow(q+bend*7,seed+313,21);
@@ -144,8 +170,8 @@ struct Plume {
     }
     void composite(hdr::Surface& surface,float seconds,Point a,Point b,unsigned key,Settings s){
         if(s.flame==0&&s.smoke==0)return;
-        seek(seconds,a,b,key,s);
-        const Field* p=grid[frame&1];
+        const Field* p=sampleTime(seconds,a,b,key,s);
+        float time=p==between?seconds+.8f:frame/30.f;
         // The predictor is no longer needed. Reuse it for a top-down light pass.
         if(s.shade>0){
             for(int j=0;j<H;j++)for(int i=0;i<W;i++){
@@ -157,12 +183,12 @@ struct Plume {
         }
         // Attenuate the low-resolution bloom of the rear layer once.
         for(int j=0;j<surface.D;j++)for(int i=0;i<surface.B;i++){
-            Field v=visual(p,4*i+1.5f,4*j+1.5f,s);
+            Field v=visual(p,4*i+1.5f,4*j+1.5f,s,time);
             auto& pixel=surface.small[j*surface.B+i];
             pixel=pixel*transmission(v.density*s.smoke);
         }
         for(int y=0;y<surface.H;y++)for(int x=0;x<surface.W;x++){
-            Field v=visual(p,x,y,s);
+            Field v=visual(p,x,y,s,time);
             if(v.density+v.heat<.00001f)continue;
             float tau=v.density*s.smoke,T=transmission(tau);
             float integral=tau<.01f?1-tau*.5f:(1-T)/tau;

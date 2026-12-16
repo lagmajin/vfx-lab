@@ -42,7 +42,7 @@ transport_test は単体 4 条件、stress で追加 12 条件を検査する。
 
 HDR 合成で「炎と煙」「煙のみ」「横風」「なし」を切り替える。A の始点と終点を結ぶ直線から熱と煙が発生する。画面を停止すると位置の丸印が見える。A の光量を 0 にしても発生源は残る。煙だけを取り出すには「煙のみ」を選び、A の光量を 0 にして「2 層」を外す。粒子だけの場合は「なし」を選ぶ。
 
-- JSON の gas は発光、煙の濃さ、横風、上昇、乱れ、冷却、輪郭補正、点火、停止、発生半径、ゆらぎ、炎の色相、煙の陰影の順。6 項目の旧設定と gas なしの JSON も読み込める。旧形式の例は [fire.json](fire.json)。
+- JSON の gas は発光、煙の濃さ、横風、上昇、乱れ、冷却、輪郭補正、点火、停止、発生半径、ゆらぎ、炎の色相、煙の陰影、中間フレーム補間の順。6 項目・13 項目の旧設定と gas なしの JSON も読み込める。旧形式の例は [fire.json](fire.json)。
 - 240×135 の格子で熱と煙を 30 Hz で逆追跡し、双線形補間する。初期状態から 24 ステップ進めた時点が 0 秒。前進時は続きから計算し、ブラウザでは 10 ステップおきに 19 状態を保持し、巻き戻し時には直前の状態を復元。風や発生源を変えると初期化する。6 秒の境界で煙はリセットされる。
 - 絵作り用の 2D モデル。圧力投影、燃料の化学反応、3D の奥行きは解かない。A の光とそのグロー用入力を煙で減衰し、炎と煙の色を足し、最後に B の粒子を重ねる。煙があるときはプレビュー背景もアルファ合成する。透過 PNG のアルファは表示用の近似。
 - [発光と吸収の測定条件](https://github.com/lagmajin/rendering-notes/blob/main/transport/emitting-slab.md)。比較は次のコマンドで再現できる。
@@ -61,7 +61,7 @@ g++ -std=c++17 -O2 -ffp-contract=off plume_test.cpp -o /tmp/plume_test
 - 内部 HDR 計算と最終出力は別。出力は 1200×675 の 8 bit RGBA。表示用に 0.65√T + 0.35T を用い、最大チャンネルと煙の不透明度の大きい方をアルファにして RGB を割る。透過素材は黒背景での発光を再現するための近似。Web の背景と操作マーカーは含まない。
 - JSON は layers 配列と全体設定を保存する。旧 JSON は従来モードで開く。C++ 出力には arc.hpp、hdr.hpp、plume.hpp が必要。Stroke は age を末尾に加えた float 8 個。従来のバイナリを使う場合は再コンパイルする。
 
-HDR をオンにして出力した arc_preset.hpp を置き、次のコマンドで背景なしの RGBA を取得する。Surface は約 17 MB、Plume は約 1.2 MB あるのでヒープまたは静的領域に置き、各フレームで clear → add (A) → Plume::composite → add (B) → resolve の順に使う。
+HDR をオンにして出力した arc_preset.hpp を置き、次のコマンドで背景なしの RGBA を取得する。Surface は約 17 MB、Plume は約 1.5 MB あるのでヒープまたは静的領域に置き、各フレームで clear → add (A) → Plume::composite → add (B) → resolve の順に使う。
 
 ```sh
 g++ -std=c++17 -O2 -ffp-contract=off -DARC_PRESET native.cpp -o preset
@@ -208,3 +208,14 @@ g++ -std=c++17 -O2 -ffp-contract=off flow_test.cpp -o /tmp/flow_test
 git show 57f404a:index.html > /tmp/arc-before.html
 python3 benchmark_seek.py /tmp/arc-before.html index.html
 ```
+
+## 中間フレーム補間
+
+熱と煙は 30 Hz で更新する。新規シーンは表示時刻がステップ間にある場合に隣接 2 状態を使う。熱は線形補間。煙は線形補間と、流れに沿って両端から運んだ密度を半分ずつ使う。従来の再生を比較するには「炎と煙」の「中間フレーム補間」を 0 にする。粒子時刻は別に評価する。
+
+```sh
+g++ -std=c++17 -O3 -ffp-contract=off interpolation_test.cpp -o /tmp/interpolation
+/tmp/interpolation
+```
+
+各条件で熱・煙・発光指標の RMSE を表示する。行順は前フレーム、線形、流れによる補間、両者の平均、熱と煙の分離。これは 30 Hz の奇数ステップを伏せた実験で、60 Hz での正しさを保証するものではない。

@@ -24,9 +24,9 @@ extern "C" unsigned char* resolve(float exposure){
 static arc::pyro::Plume plume;
 static arc::pyro::Plume::Cache checkpoints;
 extern "C" void gas(float t,float x,float y,float u,float v,unsigned key,
-                    float flame,float smoke,float wind,float lift,float noise,float cooling,float detail,float start,float stop,float width,float grain,float hue,float shade){
+                    float flame,float smoke,float wind,float lift,float noise,float cooling,float detail,float start,float stop,float width,float grain,float hue,float shade,float smooth){
     plume.cache=&checkpoints;
-    plume.composite(surface,t,{x,y},{u,v},key,{flame,smoke,wind,lift,noise,cooling,detail,start,stop,width,grain,hue,shade});
+    plume.composite(surface,t,{x,y},{u,v},key,{flame,smoke,wind,lift,noise,cooling,detail,start,stop,width,grain,hue,shade,smooth});
 }
 
 extern "C" float envelope(float t,float begin,float end,float attack,float release){
