@@ -240,3 +240,5 @@ D言語で煤の生成・移流・酸化を計算し、温度に応じて炎の�
 [火球表面の細かな房と煙の隙間の光](lobes/README.md) · [比較動画](lobes/compare.mp4)
 
 [流体速度に沿って動く火球の房](advected/README.md) · [本編](advected/advected.mp4) · [前作との比較](advected/compare.mp4)
+
+[火球の巻き込み](rollup/README.md) · [比較動画](rollup/compare.mp4)
