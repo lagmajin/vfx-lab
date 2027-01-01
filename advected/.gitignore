@@ -1,0 +1,17 @@
+/solver.*
+/advect.exe
+/advect.obj
+/advect.pdb
+/velocity.bin
+/cloud.js
+/light.js
+/embers.js
+/fine.js
+/spectrum.js
+/motion.js
+/amr.csv
+/bands.csv
+/balance.csv
+/carbon.csv
+/regions.csv
+/probe*

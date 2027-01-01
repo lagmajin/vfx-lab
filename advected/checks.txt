@@ -1,0 +1,18 @@
+identical balance.csv
+identical carbon.csv
+identical cloud.js
+identical fine.js
+identical light.js
+identical embers.js
+identical spectrum.js
+maxSpeed 48.47314 0
+maxTravel 1.15976 89
+active 277221 179
+rmsCells 2.806440 35
+clippedComponents 0 0
+18 88 2123478 0.18711 0.08853
+88 180 14464735 0.17308 0.1034
+18 180 16588213 0.17494 0.10161
+packed 85783778 dense 425779200
+advected.mp4 1280,720,30/1,108
+compare.mp4 1280,720,30/1,108

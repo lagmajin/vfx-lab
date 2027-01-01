@@ -238,3 +238,5 @@ python sequence_test.py
 D言語で煤の生成・移流・酸化を計算し、温度に応じて炎の色を変えます。[本編](soot/soot.mp4) · [前作との比較](soot/compare.mp4) · [計算と再生方法](soot/README.md)
 
 [火球表面の細かな房と煙の隙間の光](lobes/README.md) · [比較動画](lobes/compare.mp4)
+
+[流体速度に沿って動く火球の房](advected/README.md) · [本編](advected/advected.mp4) · [前作との比較](advected/compare.mp4)
