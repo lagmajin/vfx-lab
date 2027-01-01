@@ -254,3 +254,5 @@ D言語で煤の生成・移流・酸化を計算し、温度に応じて炎の�
 [厚みを貫く亀裂と氷片の飛散](icespall/README.md) · [本編](icespall/icespall.mp4) · [貫通の可視化](icespall/penetration.mp4)
 
 [氷片同士の衝突・二次破砕・氷粉](iceimpact/README.md) · [本編](iceimpact/iceimpact.mp4) · [スロー比較](iceimpact/compare.mp4)
+
+[氷魔法と白い霧](frostveil/README.md) · [本編](frostveil/frostveil.mp4) · [スロー比較](frostveil/compare.mp4)
