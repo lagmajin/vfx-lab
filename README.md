@@ -250,3 +250,5 @@ D言語で煤の生成・移流・酸化を計算し、温度に応じて炎の�
 [氷の気泡・亀裂と内部反射](iceoptics/README.md) · [本編](iceoptics/iceoptics.mp4) · [全反射の表示](iceoptics/tir.mp4)
 
 [凍結膨張と亀裂の進展](icefracture/README.md) · [本編](icefracture/icefracture.mp4) · [応力表示](icefracture/stress.mp4)
+
+[厚みを貫く亀裂と氷片の飛散](icespall/README.md) · [本編](icespall/icespall.mp4) · [貫通の可視化](icespall/penetration.mp4)

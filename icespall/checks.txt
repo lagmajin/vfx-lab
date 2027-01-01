@@ -1,0 +1,4 @@
+released, allocated, launch 0.1946487386 0.1044989662 0.0386997957
+pieces, first and last separation 54 98 203
+penetration.mp4 1280,720,30/1,165
+icespall.mp4 1280,720,30/1,285
