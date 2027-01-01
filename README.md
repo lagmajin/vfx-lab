@@ -232,3 +232,7 @@ g++ -std=c++17 -O3 -ffp-contract=off projection_test.cpp -o /tmp/projection
 # 全6シーン、各6秒を30fpsでC++とブラウザから出力して照合する
 python sequence_test.py
 ```
+
+## 爆発雲の煤と黒体放射
+
+D言語で煤の生成・移流・酸化を計算し、温度に応じて炎の色を変えます。[本編](soot/soot.mp4) · [前作との比較](soot/compare.mp4) · [計算と再生方法](soot/README.md)
