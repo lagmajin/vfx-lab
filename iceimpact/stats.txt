@@ -1,0 +1,1 @@
+447 contacts, 12 splits, 4131 grains, loss 26.72047207, max momentum error 3.5864e-14
